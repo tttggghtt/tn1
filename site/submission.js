@@ -9,21 +9,40 @@ export function openSubmission({openModal,closeModal}) {
     return;
   }
 
-  openModal('<h2 id="submitHeading">Nạp đề vào kho chung</h2>' +
-    '<form id="quizSubmitForm" aria-labelledby="submitHeading">' +
-    '<div class="row"><label>Tên đề <input name="quizTitle" required maxlength="160"></label>' +
-    '<label>Môn học <select name="suggestedSubject"><option value="">Chưa phân loại</option></select></label></div>' +
-    '<p><label>Credit người gửi <input name="contributor" required maxlength="80" autocomplete="name" placeholder="Tên hoặc biệt danh của bạn"></label></p>' +
-    '<p><label>Mã nộp đề <input name="submissionPin" type="password" maxlength="128" pattern="[A-Za-z0-9_\\-]{6,128}" placeholder="Nếu nhóm yêu cầu"></label></p>' +
-    '<p><label>File JSON <input type="file" name="quizFile" accept=".json,application/json"></label></p>' +
-    '<p><label for="quizJson">Hoặc dán JSON</label></p><textarea name="quizJson" id="quizJson" rows="7" spellcheck="false"></textarea>' +
-    '<p class="hint">Dung lượng tối đa ' + MAX_QUIZ_MB + ' MB. Tên đề và credit sẽ công khai khi đề qua kiểm định.</p>' +
-    '<p id="submitStatus" class="hint" role="status" aria-live="polite"></p>' +
-    '<div class="btns"><button type="button" class="btn" id="submitClose">Đóng</button>' +
-    '<button type="submit" class="btn primary" id="submitSend" disabled>Gửi vào kho chung</button></div></form>');
+  openModal(`<div class="quiz-submission">
+    <header class="shared-header">
+      <h2 id="submitHeading">Nạp đề vào kho chung</h2>
+      <button type="button" class="btn shared-close" id="submitClose" aria-label="Đóng biểu mẫu"><span aria-hidden="true">×</span></button>
+    </header>
+    <form id="quizSubmitForm" class="quiz-submit-form" aria-labelledby="submitHeading">
+      <div class="quiz-submit-body">
+        <div class="quiz-submit-fields">
+          <label>Tên đề<input name="quizTitle" required maxlength="160" placeholder="Tự điền từ JSON"></label>
+          <label>Môn học<select name="suggestedSubject"><option value="">Chưa phân loại</option></select></label>
+          <label>Credit người gửi<input name="contributor" required maxlength="80" autocomplete="name" placeholder="Tên hoặc biệt danh"></label>
+          <label>Mã nộp đề<input name="submissionPin" type="password" maxlength="128" pattern="[A-Za-z0-9_\\-]{6,128}" placeholder="Nếu nhóm yêu cầu"></label>
+        </div>
+        <div class="quiz-submit-source">
+          <span id="quizFileLabel">File JSON</span>
+          <input class="quiz-submit-file" id="quizFile" type="file" name="quizFile" accept=".json,application/json" aria-labelledby="quizFileLabel" aria-describedby="quizFileName">
+          <label class="quiz-submit-picker" for="quizFile"><span>Chọn tệp</span><span id="quizFileName">Chưa chọn tệp</span></label>
+        </div>
+        <details class="quiz-submit-paste">
+          <summary id="quizPasteLabel">Hoặc dán JSON</summary>
+          <textarea name="quizJson" id="quizJson" rows="5" spellcheck="false" aria-labelledby="quizPasteLabel"></textarea>
+        </details>
+        <p class="hint">Tối đa ${MAX_QUIZ_MB} MB. Tên đề và credit sẽ công khai khi đề qua kiểm định.</p>
+      </div>
+      <footer class="quiz-submit-footer">
+        <p id="submitStatus" class="hint" role="status"></p>
+        <button type="submit" class="btn primary" id="submitSend" disabled>Gửi vào kho chung</button>
+      </footer>
+    </form>
+  </div>`);
 
   const form=document.querySelector("#quizSubmitForm");
   const fileInput=form.elements.quizFile;
+  const fileName=form.querySelector("#quizFileName");
   const jsonInput=form.elements.quizJson;
   const status=form.querySelector("#submitStatus");
   const send=form.querySelector("#submitSend");
@@ -34,7 +53,10 @@ export function openSubmission({openModal,closeModal}) {
   const fields=[titleInput,contributor,fileInput,jsonInput,pinInput,subjectPicker];
   let checked=null, loading=false, sending=false, sent=false, selection=0;
   let changedTitle=false;
-  form.querySelector("#submitClose").onclick=closeModal;
+  const close=document.querySelector("#submitClose");
+  close.onclick=closeModal;
+  form.closest('[role="dialog"]')?.setAttribute("aria-labelledby","submitHeading");
+  close.focus();
   SharedQuizCatalog.getManifest().then(({subjects})=>{
     if (!form.isConnected || !subjects.length) return;
     for (const subject of subjects) subjectPicker.add(new Option(subject.title,subject.id));
@@ -64,11 +86,13 @@ export function openSubmission({openModal,closeModal}) {
     ++selection;
     loading=false;
     fileInput.value="";
+    fileName.textContent="Chưa chọn tệp";
     refresh();
   });
   fileInput.addEventListener("change",async()=>{
     const file=fileInput.files[0];
     if (!file) return;
+    fileName.textContent=file.name;
     const current=++selection;
     jsonInput.value="";
     checked=null;

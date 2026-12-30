@@ -29,37 +29,50 @@ const SharedQuizCatalog = (() => {
     return manifest;
   }
 
-  async function open({openModal, closeModal, ingest}) {
-    openModal('<h2>Kho đề chung</h2><label id="sharedFilter" hidden>Môn học <select id="sharedSubject"></select></label>' +
-      '<div id="sharedList" aria-busy="true"></div>' +
-      '<p class="hint" id="sharedStatus" role="status">Đang tải danh sách…</p>' +
-      '<div class="btns"><button type="button" class="btn" id="sharedClose">Đóng</button></div>');
+  async function open({openModal, closeModal, ingest, selectedSubject = "$all"}) {
+    openModal('<div class="shared-catalog"><header class="shared-header"><h2 id="sharedTitle">Kho đề chung</h2>' +
+      '<button type="button" class="btn shared-close" id="sharedClose" aria-label="Đóng kho đề"><span aria-hidden="true">×</span></button></header>' +
+      '<label class="shared-filter" id="sharedFilter" hidden><span>Môn học</span><select id="sharedSubject"></select></label>' +
+      '<div class="shared-list" id="sharedList" aria-busy="true"></div>' +
+      '<p class="hint shared-status" id="sharedStatus" role="status">Đang tải danh sách…</p></div>');
     const list = document.querySelector("#sharedList");
     const status = document.querySelector("#sharedStatus");
     document.querySelector("#sharedClose").onclick = closeModal;
+    list.closest('[role="dialog"]')?.setAttribute("aria-labelledby","sharedTitle");
 
     try {
-      const {quizzes,subjects} = await getManifest(true);
+      const [{quizzes,subjects},{SUBMIT_API_URL}] = await Promise.all([
+        getManifest(true), import("./submit-config.js").catch(() => ({}))
+      ]);
       if (!list.isConnected) return;
       const picker = document.querySelector("#sharedSubject");
       const ids = new Set(subjects.map(item => item.id));
       picker.add(new Option("Tất cả các môn","$all"));
       for (const item of subjects) picker.add(new Option(item.title,item.id));
       picker.add(new Option("Chưa phân loại",""));
+      if (ids.has(selectedSubject) || selectedSubject === "") picker.value = selectedSubject;
       document.querySelector("#sharedFilter").hidden = !subjects.length;
-      const config = import("./submit-config.js").catch(() => ({}));
       const entries = new Map([...ids, ""].map(id => [id,[]]));
       for (const item of quizzes) {
-        const entry = document.createElement("div");
-        entry.className = "row";
+        const entry = document.createElement("li");
+        entry.className = "shared-deck";
         const button = document.createElement("button");
-        button.className = "btn";
+        button.className = "shared-open";
         button.type = "button";
-        button.textContent = item.title;
-        const count = document.createElement("span");
-        count.className = "hint";
-        count.textContent = item.count.toLocaleString("vi-VN") + " câu" +
+        const copy = document.createElement("span");
+        copy.className = "shared-deck-copy";
+        const title = document.createElement("strong");
+        title.textContent = item.title;
+        const meta = document.createElement("span");
+        meta.className = "shared-deck-meta";
+        meta.textContent = item.count.toLocaleString("vi-VN") + " câu" +
           (typeof item.credit === "string" && item.credit ? " · Credit: " + item.credit : "");
+        const arrow = document.createElement("span");
+        arrow.className = "shared-arrow";
+        arrow.setAttribute("aria-hidden","true");
+        arrow.textContent = "→";
+        copy.append(title,meta);
+        button.append(copy,arrow);
         button.onclick = async () => {
           const controls = [...list.querySelectorAll("button")];
           for (const control of controls) control.disabled = true;
@@ -82,16 +95,19 @@ const SharedQuizCatalog = (() => {
             for (const control of controls) control.disabled = false;
           }
         };
-        entry.append(button, count);
-        config.then(({SUBMIT_API_URL})=>{
-          if (!SUBMIT_API_URL) return;
+        entry.append(button);
+        if (SUBMIT_API_URL) {
           const report = document.createElement("button");
           report.type = "button";
-          report.className = "btn";
+          report.className = "shared-report";
           report.textContent = "Yêu cầu gỡ";
-          report.onclick = () => reportQuiz(item,SUBMIT_API_URL,openModal,() => open({openModal,closeModal,ingest}));
+          report.setAttribute("aria-label","Yêu cầu gỡ " + item.title);
+          report.onclick = () => {
+            const selectedSubject = picker.value;
+            reportQuiz(item,SUBMIT_API_URL,openModal,() => open({openModal,closeModal,ingest,selectedSubject}));
+          };
           entry.append(report);
-        });
+        }
         const subject = ids.has(item.subject) ? item.subject : "";
         entries.get(subject).push(entry);
       }
@@ -103,15 +119,22 @@ const SharedQuizCatalog = (() => {
           if (selection !== "$all" && selection !== group.id) continue;
           const decks = entries.get(group.id);
           if (!decks.length) continue;
+          const section = document.createElement("section");
+          section.className = "shared-group";
           if (subjects.length) {
             const heading = document.createElement("h3");
             heading.textContent = group.title;
-            output.push(heading);
+            section.append(heading);
           }
-          output.push(...decks);
+          const rows = document.createElement("ul");
+          rows.className = "shared-decks";
+          rows.append(...decks);
+          section.append(rows);
+          output.push(section);
         }
         list.replaceChildren(...output);
-        status.textContent = output.length ? "Chọn bộ đề để nạp vào tủ." : "Chưa có đề trong mục này.";
+        list.scrollTop = 0;
+        status.textContent = output.length ? "" : "Chưa có đề trong mục này.";
       }
       picker.addEventListener("change",render);
       render();
