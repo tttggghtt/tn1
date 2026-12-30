@@ -173,6 +173,10 @@
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Segoe UI",Arial,sans-serif;overflow-wrap:anywhere}
+.learner-count{position:fixed;z-index:9;left:max(12px,env(safe-area-inset-left));bottom:calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:7px;padding:5px 10px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--muted);font-size:12px;white-space:nowrap;pointer-events:none}
+.learner-count::before{content:"";width:7px;height:7px;border-radius:50%;background:#22a860}
+@media(max-width:640px){body[data-view="test"] .learner-count{bottom:calc(76px + env(safe-area-inset-bottom))}}
+@media print{.learner-count{display:none}}
 button,input,textarea,select{font:inherit;color:inherit;accent-color:var(--accent)}
 button{cursor:pointer;border:0;background:none;padding:0}
 input:not([type=checkbox],[type=range]),select,textarea{max-width:100%;background:var(--bg);border:1px solid var(--line);padding:9px 12px;border-radius:10px}
@@ -1478,6 +1482,7 @@ input:not([type=checkbox],[type=range]):focus, select:focus, textarea:focus {
   grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);
   gap:12px 14px;
 }
+.quiz-submit-new-subject { grid-column:1/-1; }
 .quiz-submit-fields label,.quiz-submit-source {
   display:grid;
   align-content:start;
@@ -1850,6 +1855,7 @@ html[data-theme="frost"] { --co-info: #256f94; --co-imp: #c85a32; }
 </style>
 </head>
 <body data-view="start">
+<div class="learner-count" id="learnerCount" hidden><span></span></div>
 <header class="top" id="top" hidden></header>
 <div id="status" role="alert" hidden></div>
 <main id="view" class="start-view"></main>
@@ -1857,6 +1863,7 @@ html[data-theme="frost"] { --co-info: #256f94; --co-imp: #c85a32; }
 <div id="modal" hidden></div>
 
 <script src="./catalog.js"></script>
+<script type="module" src="./presence.js"></script>
 <script>
 (function(){
 'use strict';
