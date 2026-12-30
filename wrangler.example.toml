@@ -1,0 +1,32 @@
+name = "tn-submit-quiz"
+main = "worker/submit-quiz.js"
+compatibility_date = "2026-01-01"
+
+[assets]
+directory = "./admin"
+binding = "ADMIN_ASSETS"
+run_worker_first = true
+html_handling = "none"
+
+[vars]
+GITHUB_REPOSITORY = "OWNER/tu-de"
+ALLOWED_ORIGIN = "https://OWNER.github.io"
+# ADMIN_ORIGIN = "https://tn-submit-quiz.ACCOUNT.workers.dev"
+# GITHUB_OAUTH_CLIENT_ID = "YOUR_OAUTH_CLIENT_ID"
+# ADMIN_GITHUB_IDS = "12345678"
+# STAFF_GITHUB_IDS = "23456789,34567890"
+# PUBLIC_SITE_URL = "https://OWNER.github.io/tu-de/"
+
+[[ratelimits]]
+name = "SUBMIT_RATE_LIMIT"
+namespace_id = "2105"
+
+[ratelimits.simple]
+limit = 3
+period = 60
+
+# [[d1_databases]]
+# binding = "QUIZ_REPORTS"
+# database_name = "tn-quiz-reports"
+# database_id = "YOUR_DATABASE_ID"
+# migrations_dir = "migrations"

@@ -1,0 +1,12 @@
+{
+  "subjects": [
+    {"id": "mmt", "title": "Mạng máy tính"},
+    {"id": "lsd", "title": "Lịch sử Đảng"},
+    {"id": "cslttt", "title": "Cơ sở lý thuyết thông tin"}
+  ],
+  "decks": {
+    "mmt.json": {"subject": "mmt", "hidden": false},
+    "lsd.json": {"subject": "lsd", "hidden": false},
+    "cslttt.json": {"subject": "cslttt", "hidden": false}
+  }
+}

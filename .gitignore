@@ -1,0 +1,6 @@
+_site*/
+__pycache__/
+.dev.vars*
+.env*
+wrangler.toml
+.wrangler/

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quản lý kho đề</title>
+  <link rel="stylesheet" href="/admin/admin.css">
+  <script type="module" src="/admin/admin.js"></script>
+</head>
+<body>
+  <main>
+    <header class="top">
+      <h1>Quản lý kho đề</h1>
+      <div class="actions" id="account" hidden>
+        <span id="login-name"></span>
+        <button id="logout" type="button">Đăng xuất</button>
+      </div>
+    </header>
+
+    <section class="panel" id="login" hidden>
+      <p>Đăng nhập bằng tài khoản GitHub được cấp quyền quản lý kho đề.</p>
+      <a class="button primary" href="/admin/login">Đăng nhập GitHub</a>
+    </section>
+    <div class="status" aria-live="polite"><span id="status">Đang kiểm tra đăng nhập…</span> <a id="result-link" hidden target="_blank" rel="noopener noreferrer"></a></div>
+
+    <div id="workspace" hidden>
+      <nav class="tabs" role="tablist" aria-label="Quản lý kho đề">
+        <button type="button" id="library-tab" role="tab" aria-controls="library" aria-selected="true">Kho đề</button>
+        <button type="button" id="pending-tab" role="tab" aria-controls="pending" aria-selected="false" tabindex="-1">Chờ duyệt</button>
+      </nav>
+
+      <section class="panel" id="library" role="tabpanel" aria-labelledby="library-tab">
+        <div class="toolbar">
+          <label>Tìm bộ đề<input id="search" type="search" placeholder="Tên đề hoặc tên file"></label>
+          <label>Môn học<select id="subject-filter"></select></label>
+          <label>Hiển thị<select id="visibility"><option value="visible">Đang hiện</option><option value="hidden">Đã ẩn</option><option value="all">Tất cả</option></select></label>
+          <button type="button" id="upload" class="primary">Thêm bộ đề</button>
+          <button type="button" id="add-subject">Thêm môn</button>
+          <button type="button" id="refresh-library">Tải lại</button>
+        </div>
+        <div id="deck-list" class="rows"></div>
+        <details id="subjects"><summary>Quản lý môn học</summary><div id="subject-list" class="rows"></div></details>
+      </section>
+
+      <section class="panel" id="pending" role="tabpanel" aria-labelledby="pending-tab" hidden>
+        <div class="toolbar pending-tools">
+          <p>Đề góp qua kiểm định sẽ tự xuất bản. Thay đổi quản trị vẫn cần bấm Merge.</p>
+          <button type="button" id="refresh-pending">Tải lại</button>
+        </div>
+        <h2>Yêu cầu gỡ đề</h2>
+        <div id="report-list" class="rows"></div>
+        <h2>Pull Request</h2>
+        <div id="pending-list" class="rows"></div>
+        <div class="actions pagination" id="pagination" hidden>
+          <button type="button" id="previous">Trang trước</button>
+          <span id="page"></span>
+          <button type="button" id="next">Trang sau</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="editor" aria-labelledby="editor-title">
+    <form id="edit-form">
+      <h2 id="editor-title"></h2>
+      <p id="editor-note" hidden></p>
+      <label id="quiz-file-label" hidden>File JSON<input name="quizFile" type="file" accept=".json,application/json"></label>
+      <label id="picker-label" hidden>Môn học<select name="subject"></select></label>
+      <label id="subject-title-label" hidden>Tên môn<input name="title" maxlength="100"></label>
+      <p id="editor-error" class="error" role="alert" hidden></p>
+      <div class="actions dialog-actions">
+        <button id="cancel" type="button">Hủy</button>
+        <button id="save" type="submit" class="primary">Tạo PR</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
