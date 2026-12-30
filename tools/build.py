@@ -41,7 +41,7 @@ def build(destination, submit_api_url, source=ROOT):
     if source_bank.is_symlink() or (source_bank.exists() and not source_bank.is_dir()):
         raise ValueError(f"{source_bank}: expected a real directory.")
 
-    site_files = [site / name for name in ("index.html", "catalog.js", "quiz-schema.js", "submission.js", "presence.js")]
+    site_files = [site / name for name in ("index.html", "catalog.js", "quiz-schema.js", "submission.js", "presence.js", "theme-palettes.js")]
     for path in site_files:
         if path.is_symlink() or not path.is_file():
             raise ValueError(f"{path}: expected a regular file.")
