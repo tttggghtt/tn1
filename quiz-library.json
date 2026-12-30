@@ -33,6 +33,10 @@
     "de-bf15b48d-14fd-4a24-96f8-f1f6792bfb96.json": {
       "subject": "mon-7d8ca278-9837-458d-b850-07edd4c1795f",
       "hidden": false
+    },
+    "mang-may-tinh-80cf338ac34e9389.json": {
+      "subject": "mmt",
+      "hidden": true
     }
   }
 }
