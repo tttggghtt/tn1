@@ -170,6 +170,23 @@
   --code-bg:#f4f7fa; --code-ink:#17283c;
   --tk-k:#005f9e; --tk-s:#106450; --tk-n:#923e68; --tk-c:#506681;
 }
+:root[data-palette]{
+  color-scheme:dark;
+  --bg:var(--palette-bg); --paper:var(--palette-surface); --line:var(--palette-border);
+  --ink:var(--palette-text); --muted:var(--palette-muted);
+  --raised:color-mix(in srgb,var(--paper) 90%,var(--ink));
+  --eyebrow:var(--palette-accent); --accent:var(--palette-accent); --accent-2:var(--palette-accent2);
+  --accent-filter:#fff;
+  --accent-soft:color-mix(in srgb,var(--accent) 12%,var(--paper));
+  --accent-glow:color-mix(in srgb,var(--accent) 22%,transparent);
+  --code-bg:var(--bg); --code-ink:var(--ink);
+  --tk-k:var(--accent); --tk-s:var(--ok); --tk-n:var(--warn); --tk-c:var(--muted);
+}
+:root[data-palette="light"]{
+  color-scheme:light;
+  --accent-ink:#fff;
+  --ok:#12613c; --bad:#a02c36; --warn:#834710;
+}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Segoe UI",Arial,sans-serif;overflow-wrap:anywhere}
@@ -729,6 +746,9 @@ body[data-view="notes"] main{max-width:1240px;padding-top:22px}
 .palette-head h2{font-size:20px}
 #closePalette{width:34px;height:34px;border-radius:50%;font-size:23px;line-height:1;color:var(--muted)}
 .palette-body{padding:16px 18px 20px}
+.palette-search{display:grid;gap:4px;margin-top:12px;font-size:13px;color:var(--muted)}
+.palette-search input{width:100%;color:var(--ink)}
+.palette-empty:not(:empty){margin-top:14px}
 .auto-theme,.theme-card{position:relative;background:var(--bg);border:1px solid var(--line);border-radius:13px;min-width:0;padding:12px}
 .auto-theme{--sw-bg:#15141b;--sw-ac:#f4f1ea;width:100%;gap:10px;font-size:14px}
 .auto-theme small{margin-left:auto}
@@ -737,6 +757,7 @@ body[data-view="notes"] main{max-width:1240px;padding-top:22px}
 .palette-grid{display:grid;gap:10px;grid-template-columns:repeat(5,minmax(0,1fr))}
 .palette-grid.light{grid-template-columns:repeat(3,minmax(0,1fr))}
 .theme-card{display:grid;gap:12px;text-align:left;padding:12px 10px}
+.theme-card .theme-name{white-space:normal;line-height:1.3;overflow-wrap:anywhere}
 .theme-strip{display:block;height:9px;border-radius:99px;background:linear-gradient(90deg,var(--sw-bg) 30%,var(--sw-card) 30% 56%,var(--sw-ac) 56%,var(--sw-end));box-shadow:inset 0 0 0 1px #80808038}
 .palette-body button:is(:hover,:focus-visible){border-color:var(--accent);box-shadow:0 2px 12px var(--accent-glow)}
 .palette-body button[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
@@ -843,7 +864,8 @@ html[data-theme="matcha"],
 html[data-theme="sakura"],
 html[data-theme="solarized"],
 html[data-theme="latte"],
-html[data-theme="frost"] {
+html[data-theme="frost"],
+html[data-palette="light"] {
   --shadow-sm: 0 2px 8px color-mix(in srgb, #3a2e1f 7%, transparent);
   --shadow-md: 0 10px 28px color-mix(in srgb, #3a2e1f 9%, transparent);
   --shadow-lg: 0 20px 56px color-mix(in srgb, #3a2e1f 16%, transparent);
@@ -1722,7 +1744,8 @@ html[data-theme="matcha"],
 html[data-theme="sakura"],
 html[data-theme="solarized"],
 html[data-theme="latte"],
-html[data-theme="frost"] { --co-info: #256f94; --co-imp: #c85a32; }
+html[data-theme="frost"],
+html[data-palette="light"] { --co-info: #256f94; --co-imp: #c85a32; }
 .md .callout {
   padding: 13px 16px;
   border: 1px solid color-mix(in srgb, var(--co-info) 42%, var(--line));
@@ -1863,6 +1886,7 @@ html[data-theme="frost"] { --co-info: #256f94; --co-imp: #c85a32; }
 <div id="modal" hidden></div>
 
 <script src="./catalog.js"></script>
+<script src="./theme-palettes.js"></script>
 <script type="module" src="./presence.js"></script>
 <script>
 (function(){
@@ -2464,7 +2488,10 @@ const THEMES = [
   {"id": "sakura", "name": "Sakura", "group": "light", "swBg": "#fdf6f7", "swAc": "#d15272", "swPaper": "#fffbfc", "swEnd": "#b53d5c"},
   {"id": "solarized", "name": "Solarized", "group": "light", "swBg": "#fdf6e3", "swAc": "#268bd2", "swPaper": "#fffbf0", "swEnd": "#2aa198"},
   {"id": "latte", "name": "Latte", "group": "light", "swBg": "#eff1f5", "swAc": "#7287fd", "swPaper": "#fafbfd", "swEnd": "#8839ef"},
-  {"id": "frost", "name": "Arctic Light", "group": "light", "swBg": "#f1f5f9", "swAc": "#0284c7", "swPaper": "#ffffff", "swEnd": "#0ea5e9"}
+  {"id": "frost", "name": "Arctic Light", "group": "light", "swBg": "#f1f5f9", "swAc": "#0284c7", "swPaper": "#ffffff", "swEnd": "#0ea5e9"},
+  ...(typeof QUIZ_EXTRA_PALETTES === 'undefined' ? [] : QUIZ_EXTRA_PALETTES.map(({id,name,mode,tags,tokens}) => ({
+    id,name,group:mode,tags,tokens,swBg:tokens.bg,swAc:tokens.accent,swPaper:tokens.surface,swEnd:tokens.accent2
+  })))
 ];
 const themeIndex = new Map(THEMES.map(item => [item.id, item]));
 const systemScheme = window.matchMedia('(prefers-color-scheme: dark)');
@@ -2478,6 +2505,48 @@ function themeChoice(id){
 function resolvedTheme(id){
   if(id === 'auto') return systemScheme.matches ? 'monokai' : 'paper';
   return themeChoice(id);
+}
+
+function themeChannels(color){
+  return [1,3,5].map(index => Number.parseInt(color.slice(index,index+2),16));
+}
+
+function themeLuminance(channels){
+  const [r,g,b] = channels.map(channel => {
+    const s = channel / 255;
+    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126*r + 0.7152*g + 0.0722*b;
+}
+
+function readableThemeColor(color, backgrounds, edge){
+  const channels = themeChannels(color);
+  const surfaces = backgrounds.map(value => themeLuminance(themeChannels(value)) + 0.05);
+  for(let step = 0; step <= 20; step++){
+    const mixed = channels.map(channel => Math.round(channel + (edge - channel) * (step/20)));
+    const light = themeLuminance(mixed) + 0.05;
+    if(surfaces.every(surface => Math.max(light,surface) / Math.min(light,surface) >= 4.5)){
+      return '#' + mixed.map(channel => channel.toString(16).padStart(2,'0')).join('');
+    }
+  }
+  return edge ? '#ffffff' : '#000000';
+}
+
+function applyPalette(root,item){
+  if(!item.tokens){ delete root.dataset.palette; return; }
+  const {bg,surface,border,text,muted,accent,accent2} = item.tokens;
+  const light = item.group === 'light';
+  const edge = light ? 0 : 255;
+  const backgrounds = [bg,surface];
+  const gradientSurfaces = [...backgrounds,light ? '#ffffff' : '#0c0d11'];
+  const colors = {bg,surface,border,
+    text:readableThemeColor(text,backgrounds,edge),
+    muted:readableThemeColor(muted,backgrounds,edge),
+    accent:readableThemeColor(accent,gradientSurfaces,edge),
+    accent2:readableThemeColor(accent2,gradientSurfaces,edge)
+  };
+  for(const [key,color] of Object.entries(colors)) root.style.setProperty('--palette-'+key,color);
+  root.dataset.palette = item.group;
 }
 
 function refreshMapTheme(){
@@ -2499,6 +2568,7 @@ function applyTheme(choice){
     clearTimeout(_themeAnimT);
     _themeAnimT = setTimeout(() => root.classList.remove('theme-anim'), 380);
   }
+  applyPalette(root,themeIndex.get(id));
   root.dataset.theme = id;
   $('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue('--bg').trim();
   if($('.ned-map svg')) refreshMapTheme();
@@ -2524,12 +2594,13 @@ function theme(){
   }
   const pins = ['monokai','arctic','paper'];
   if(!pins.includes(current.id)) pins.splice(0,2,current.id,'monokai');
-  const caption = saved === 'auto' ? 'Tự động · '+current.name : current.name;
+  const caption = esc(saved === 'auto' ? 'Tự động · '+current.name : current.name);
   const dot = '<span class="swatch" aria-hidden="true"></span>';
   picker.innerHTML = pins.map(id => {
     const option = themeIndex.get(id);
+    const name = esc(option.name);
     return `<button type="button" class="quick-theme" style="${swatchStyle(option)}" data-pin="${id}"
-      title="${option.name}" aria-label="${option.name}" aria-pressed="${saved===id}">${dot}<span>${option.name}</span></button>`;
+      title="${name}" aria-label="${name}" aria-pressed="${saved===id}">${dot}<span>${name}</span></button>`;
   }).join('') + `<button type="button" id="theme" style="${swatchStyle(current)}" aria-haspopup="dialog"
     aria-expanded="false" title="${caption} · Chọn giao diện" aria-label="Chọn giao diện, đang dùng ${caption}">
     ${dot}<span class="all-label">${saved==='auto'?'Tự động':'Tất cả'}</span><span class="theme-chevron" aria-hidden="true"></span></button>`;
@@ -2550,11 +2621,11 @@ function themeSection(group,title){
   const cards = items.map(item=>`
     <button type="button" class="theme-card" data-choice="${item.id}" style="${swatchStyle(item)}"
       aria-pressed="${PREFS.theme===item.id}">
-      <span class="theme-name"><span class="swatch" aria-hidden="true"></span>${item.name}</span>
+      <span class="theme-name"><span class="swatch" aria-hidden="true"></span>${esc(item.name)}</span>
       <span class="theme-strip" aria-hidden="true"></span>
     </button>`).join('');
   return `<section class="palette-group" aria-label="${title}">
-    <h3>${title} <span>(${items.length})</span></h3>
+    <h3>${title} <span data-theme-total>(${items.length})</span></h3>
     <div class="palette-grid ${group}">${cards}</div>
   </section>`;
 }
@@ -2573,6 +2644,8 @@ function openThemeChooser(){
         <span class="swatch" aria-hidden="true"></span>Tự động theo hệ thống
         <small id="autoPaletteName">${themeIndex.get(resolvedTheme('auto')).name}</small>
       </button>
+      <label class="palette-search">Tìm giao diện<input id="paletteSearch" type="search" placeholder="Ví dụ: Nord, neon, #61afef"></label>
+      <p class="hint palette-empty" id="paletteEmpty" role="status"></p>
       ${themeSection('dark','Giao diện tối')}
       ${themeSection('light','Giao diện sáng')}
     </div>
@@ -2585,7 +2658,22 @@ function openThemeChooser(){
   shade.onclick = event => {if(event.target === shade) closeModal()};
   $('#closePalette').onclick = closeModal;
   const choices = many('[data-choice]',pane);
-  const controls = [$('#closePalette'),...choices];
+  const search = $('#paletteSearch');
+  const cards = choices.slice(1);
+  search.addEventListener('input',()=>{
+    const terms = nFold(search.value).trim().split(/\s+/).filter(Boolean);
+    for(const card of cards){
+      const item = themeIndex.get(card.dataset.choice);
+      const text = nFold([item.name,item.id,...(item.tags || []),item.swBg,item.swPaper,item.swAc,item.swEnd].join(' '));
+      card.hidden = !terms.every(term => text.includes(term));
+    }
+    for(const group of many('.palette-group',pane)){
+      const count = many('[data-choice]:not([hidden])',group).length;
+      group.hidden = !count;
+      $('[data-theme-total]',group).textContent = '('+count+')';
+    }
+    $('#paletteEmpty').textContent = cards.every(card => card.hidden) ? 'Không tìm thấy giao diện phù hợp.' : '';
+  });
   for(const option of choices){
     const id = option.dataset.choice;
     option.onpointerenter = event => {
@@ -2600,22 +2688,25 @@ function openThemeChooser(){
     };
   }
   pane.onkeydown = event => {
+    const visible = choices.filter(option => !option.hidden);
+    const controls = [$('#closePalette'),visible[0],search,...visible.slice(1)];
     const index = controls.indexOf(document.activeElement);
     if(event.key==='Tab'){
       event.preventDefault();
       const step = event.shiftKey ? -1 : 1;
       controls[(index + step + controls.length) % controls.length].focus();
     }
+    if(event.target === search) return;
     if(event.key==='Home'||event.key==='End'){
       event.preventDefault();
-      choices[event.key==='Home'?0:choices.length-1].focus();
+      visible[event.key==='Home'?0:visible.length-1].focus();
     }
     if(event.key.startsWith('Arrow')){
       event.preventDefault();
       const grid = document.activeElement.closest('.palette-grid');
       const columns = grid ? getComputedStyle(grid).gridTemplateColumns.split(' ').length : 1;
       const step = {ArrowRight:1,ArrowLeft:-1,ArrowUp:-columns,ArrowDown:columns}[event.key];
-      controls[Math.max(1,Math.min(controls.length-1,index+step))].focus();
+      visible[Math.max(0,Math.min(visible.length-1,visible.indexOf(document.activeElement)+step))].focus();
     }
   };
   $('#closePalette').focus({preventScroll:true});
