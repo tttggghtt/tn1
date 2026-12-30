@@ -2,6 +2,7 @@ import { MAX_REQUEST_BYTES, MAX_QUIZ_BYTES, QUIZ_SIZE_MESSAGE, SUBJECT_ID, QuizS
 import { GitHubError, gitHubClient, validRepository } from "./github.js";
 import { handleAdmin } from "./admin.js";
 import { createReport } from "./reports.js";
+import { countLearners } from "./presence.js";
 
 class RequestError extends Error {
   constructor(status,message) {
@@ -162,7 +163,7 @@ export default {
     if (path === "/admin" || path.startsWith("/admin/")) return handleAdmin(request,env,limitedJson);
     const origin=request.headers.get("Origin");
     if (!origin || origin!==env.ALLOWED_ORIGIN) return respond(403,{message:"Website không được phép gửi đề."});
-    if (path!=="/submit" && path!=="/report") return respond(404,{message:"Không tìm thấy đường gửi đề."},origin);
+    if (path!=="/submit" && path!=="/report" && path!=="/presence") return respond(404,{message:"Không tìm thấy đường gửi đề."},origin);
     if (request.method==="OPTIONS") {
       const response=respond(204,null,origin);
       response.headers.set("Access-Control-Allow-Methods","POST, OPTIONS");
@@ -175,6 +176,15 @@ export default {
       return respond(415,{message:"Cần Content-Type application/json."},origin);
     }
     try {
+      if (path === "/presence") {
+        if (!env.QUIZ_REPORTS || !env.PRESENCE_RATE_LIMIT) return respond(503,{message:"Bộ đếm chưa được bật."},origin);
+        const ip=request.headers.get("CF-Connecting-IP")||"unknown";
+        if (!(await env.PRESENCE_RATE_LIMIT.limit({key:ip})).success) return respond(429,{message:"Vui lòng thử lại sau."},origin);
+        const payload=await limitedJson(request,256);
+        if (!payload || typeof payload!=="object" || Array.isArray(payload)) return respond(400,{message:"Yêu cầu không hợp lệ."},origin);
+        const count=await countLearners(env.QUIZ_REPORTS,payload.id);
+        return count===null ? respond(400,{message:"Yêu cầu không hợp lệ."},origin) : respond(200,{count},origin);
+      }
       if (!env.SUBMIT_RATE_LIMIT) throw new RequestError(503,"Kho nhận đề chưa được cấu hình.");
       const ip=request.headers.get("CF-Connecting-IP")||"unknown";
       if (!(await env.SUBMIT_RATE_LIMIT.limit({key:path === "/report" ? "report:" + ip : ip})).success) {
@@ -200,6 +210,11 @@ export default {
         const quiz={...parsed.quiz,title:quizTitle.trim(),credit:fields.contributor};
         if (fields.suggestedSubject) quiz.subject=fields.suggestedSubject;
         else delete quiz.subject;
+        delete quiz.subjectTitle;
+        if (payload.newSubject === true && !fields.suggestedSubject) {
+          if (/[\p{Cs}]/u.test(fields.subjectName)) throw new Error("Tên môn không hợp lệ.");
+          quiz.subjectTitle=fields.subjectName;
+        }
         quizJson=JSON.stringify(quiz);
         if (byteLength(quizJson)>MAX_QUIZ_BYTES) throw new QuizSizeError();
       } catch (error) {
@@ -211,6 +226,7 @@ export default {
     } catch (error) {
       if (error instanceof RequestError) return respond(error.status,{message:error.message},origin);
       console.error("Quiz submission failed",error.name,error.status||"");
+      if (path === "/presence") return respond(502,{message:"Chưa tải được số người đang học."},origin);
       return respond(502,{message:path === "/report" ? "Chưa gửi được yêu cầu gỡ. Vui lòng thử lại sau." :
         "Chưa gửi được bộ đề. Vui lòng thử lại sau."},origin);
     }
