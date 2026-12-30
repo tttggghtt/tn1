@@ -8,6 +8,7 @@ import re
 from shutil import copyfile
 import sys
 from urllib.parse import urlsplit
+from unicodedata import normalize
 
 from check_quiz import check, unique
 from PIL import Image
@@ -17,6 +18,10 @@ ROOT = Path(__file__).resolve().parents[1]
 MAX_BYTES = 20 * 1024 * 1024
 MAX_QUESTIONS = 3000
 Image.MAX_IMAGE_PIXELS = 16_000_000
+
+
+def subject_key(title):
+    return " ".join(normalize("NFKC", title).casefold().split())
 
 
 def build(destination, submit_api_url, source=ROOT):
@@ -36,13 +41,14 @@ def build(destination, submit_api_url, source=ROOT):
     if source_bank.is_symlink() or (source_bank.exists() and not source_bank.is_dir()):
         raise ValueError(f"{source_bank}: expected a real directory.")
 
-    site_files = [site / name for name in ("index.html", "catalog.js", "quiz-schema.js", "submission.js")]
+    site_files = [site / name for name in ("index.html", "catalog.js", "quiz-schema.js", "submission.js", "presence.js")]
     for path in site_files:
         if path.is_symlink() or not path.is_file():
             raise ValueError(f"{path}: expected a regular file.")
 
     settings = load_settings(source)
-    subjects = {item["id"] for item in settings["subjects"]}
+    subjects = {item["id"]: item for item in settings["subjects"]}
+    subject_names = {subject_key(item["title"]): item["id"] for item in reversed(settings["subjects"])}
     entries = []
     for path in sorted(source_bank.glob("*.json")):
         if path.is_symlink() or not path.is_file():
@@ -71,6 +77,19 @@ def build(destination, submit_api_url, source=ROOT):
         entry = settings["decks"].get(path.name, {})
         if not entry.get("hidden"):
             subject = entry.get("subject", quiz.get("subject"))
+            if "subject" not in entry and subject not in subjects and quiz.get("subjectTitle"):
+                title = " ".join(quiz["subjectTitle"].split())
+                key = subject_key(title)
+                subject = subject_names.get(key)
+                if subject is None:
+                    stem = "user-subject-" + sha256(key.encode("utf-8")).hexdigest()[:32]
+                    subject = stem
+                    suffix = 0
+                    while subject in subjects:
+                        suffix += 1
+                        subject = f"{stem}-{suffix}"
+                    subjects[subject] = {"id": subject, "title": title, "proposed": True}
+                    subject_names[key] = subject
             entries.append((path, {"file": path.name, "title": quiz["title"], "count": count,
                                   "subject": subject if subject in subjects else None, "credit": quiz.get("credit", ""),
                                   "revision": sha256(raw).hexdigest()[:16]}))
@@ -85,7 +104,7 @@ def build(destination, submit_api_url, source=ROOT):
     )
     for path, item in entries:
         copyfile(path, bank / item["file"])
-    manifest = {"subjects": settings["subjects"], "quizzes": [item for _, item in entries]}
+    manifest = {"subjects": list(subjects.values()), "quizzes": [item for _, item in entries]}
     (bank / "catalog.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
