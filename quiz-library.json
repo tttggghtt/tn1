@@ -1,12 +1,34 @@
 {
   "subjects": [
-    {"id": "mmt", "title": "Mạng máy tính"},
-    {"id": "lsd", "title": "Lịch sử Đảng"},
-    {"id": "cslttt", "title": "Cơ sở lý thuyết thông tin"}
+    {
+      "id": "mmt",
+      "title": "Mạng máy tính"
+    },
+    {
+      "id": "lsd",
+      "title": "Lịch sử Đảng"
+    },
+    {
+      "id": "cslttt",
+      "title": "Cơ sở lý thuyết thông tin"
+    },
+    {
+      "id": "mon-7d8ca278-9837-458d-b850-07edd4c1795f",
+      "title": "Lý thuyết cơ sở dữ liệu"
+    }
   ],
   "decks": {
-    "mmt.json": {"subject": "mmt", "hidden": false},
-    "lsd.json": {"subject": "lsd", "hidden": false},
-    "cslttt.json": {"subject": "cslttt", "hidden": false}
+    "mmt.json": {
+      "subject": "mmt",
+      "hidden": false
+    },
+    "lsd.json": {
+      "subject": "lsd",
+      "hidden": false
+    },
+    "cslttt.json": {
+      "subject": "cslttt",
+      "hidden": false
+    }
   }
 }
