@@ -37,6 +37,10 @@
     "mang-may-tinh-80cf338ac34e9389.json": {
       "subject": "mmt",
       "hidden": true
+    },
+    "chua-phan-loai-efc096ba4b5e4d63.json": {
+      "subject": "mmt",
+      "hidden": false
     }
   }
 }
