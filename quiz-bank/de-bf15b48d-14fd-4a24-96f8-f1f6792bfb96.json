@@ -1,0 +1,655 @@
+{
+  "title": "Cơ sở dữ liệu (50 câu)",
+  "questions": [
+    {
+      "question": "Cho lược đồ MONHOC(MaMH, TenMH), GIAOVIEN(TenGV, MaMH). Biểu thức đại số quan hệ nào cho danh sách tên giáo viên có thể giảng dạy tất cả các môn trong bảng MONHOC?",
+      "level": 2,
+      "blocks": [],
+      "answers": [
+        "π(TenGV)(GIAOVIEN)",
+        "π(TenGV)(GIAOVIEN ÷ MONHOC)",
+        "π(MaMH)(GIAOVIEN ÷ MONHOC)",
+        "GIAOVIEN ÷ MONHOC"
+      ],
+      "correct": 1,
+      "reason": "Phép chia (÷) tìm các bộ trong GIAOVIEN liên kết với mọi bộ của MONHOC, sau đó chiếu lấy TenGV."
+    },
+    {
+      "question": "Mô hình thực thể liên kết (ER) được định nghĩa là gì?",
+      "level": 1,
+      "blocks": [],
+      "answers": [
+        "Mô hình mô tả dữ liệu dưới dạng bảng.",
+        "Mô hình mô tả súc tích các đối tượng cùng với các mối liên kết giữa chúng.",
+        "Mô hình mô tả dữ liệu dưới dạng đồ thị vô hướng.",
+        "Mô hình mô tả dữ liệu dưới dạng cây."
+      ],
+      "correct": 1,
+      "reason": "Mô hình ER mô tả súc tích các kiểu thực thể (đối tượng) và mối liên kết giữa chúng."
+    },
+    {
+      "question": "Mức ngoài (external level) của CSDL dùng để làm gì?",
+      "level": 1,
+      "blocks": [],
+      "answers": [
+        "Xác định cách mỗi nhóm người dùng nhìn thấy tổ chức dữ liệu (các khung nhìn – view).",
+        "Mô tả cách dữ liệu được lưu trên đĩa.",
+        "Xác định chiến lược lập chỉ mục.",
+        "Mô tả cấu trúc logic tổng thể của toàn bộ CSDL."
+      ],
+      "correct": 0,
+      "reason": "Mức ngoài xác định các khung nhìn (view) phù hợp với từng nhóm người dùng."
+    },
+    {
+      "question": "Cho mô hình EER có kiểu cha NHANVIEN, các kiểu con NVGIO, NVCOHUU, CGTV và ràng buộc phủ lấp (Overlap). Theo mô hình, phát biểu nào đúng?",
+      "level": 2,
+      "blocks": [],
+      "answers": [
+        "Các kiểu con không kế thừa thuộc tính của kiểu cha.",
+        "Không nhân viên nào thuộc kiểu con.",
+        "Một nhân viên có thể đồng thời thuộc nhiều kiểu con (ví dụ: vừa NVCOHUU vừa CGTV).",
+        "Một nhân viên chỉ thuộc đúng một kiểu con."
+      ],
+      "correct": 2,
+      "reason": "Ràng buộc phủ lấp (Overlap) cho phép một thực thể cha đồng thời thuộc nhiều kiểu con."
+    },
+    {
+      "question": "Cho lược đồ R(A,B,C,D) và quan hệ s trên R. Với biểu thức π(A,D)(σ(B>10)(s)), thứ tự thực hiện chuẩn khi tối ưu là gì?",
+      "level": 2,
+      "blocks": [],
+      "answers": [
+        "Chiếu A,D sau đó chọn B>10.",
+        "Chọn B>10 sau đó chiếu A,D.",
+        "Kết nối rồi chọn.",
+        "Kết nối rồi chiếu."
+      ],
+      "correct": 1,
+      "reason": "Thực hiện phép chọn trước để giảm số bộ trung gian rồi mới chiếu các thuộc tính cần thiết."
+    },
+    {
+      "question": "Mô hình EER có kiểu cha TAILIEU và các kiểu con SACH, BAO_KHOA_HOC, THU_TIN_CA_NHAN, giống ví dụ trong slide. Phát biểu nào mô tả đúng mô hình này?",
+      "level": 1,
+      "blocks": [],
+      "answers": [
+        "TAILIEU là kiểu cha, các kiểu con SACH, BAO_KHOA_HOC, THU_TIN_CA_NHAN kế thừa thuộc tính chung và có thêm thuộc tính riêng.",
+        "Các kiểu con không liên quan gì tới kiểu cha.",
+        "Mỗi tài liệu thuộc đồng thời cả 3 kiểu con.",
+        "Tất cả tài liệu đều là SACH."
+      ],
+      "correct": 0,
+      "reason": "Các kiểu con kế thừa toàn bộ thuộc tính của kiểu cha TAILIEU và có thêm thuộc tính riêng."
+    },
+    {
+      "question": "Cho DUAN(MaDA, TenDA, DiaDiem, MaDV) và DONVI(MaDV, TenDV). Biểu thức đại số quan hệ nào cho tên dự án và tên đơn vị chủ trì dự án?",
+      "level": 2,
+      "blocks": [],
+      "answers": [
+        "π(TenDV)(DONVI)",
+        "σ(DUAN.MaDV = DONVI.MaDV)(DUAN)",
+        "π(TenDA, TenDV)(DUAN ⨝ DUAN.MaDV = DONVI.MaDV DONVI)",
+        "π(TenDA, TenDV)(DUAN × DONVI)"
+      ],
+      "correct": 2,
+      "reason": "Kết nối DUAN và DONVI theo khóa chung MaDV rồi chiếu lấy TenDA và TenDV."
+    },
+    {
+      "question": "Cho DA_NV(MaDA, MaNV, SoGio) và THANNHAN(TenTN, NS, GT, MaNV). Biểu thức đại số quan hệ nào cho danh sách mã nhân viên có tham gia dự án và có thân nhân?",
+      "level": 2,
+      "blocks": [],
+      "answers": [
+        "π(MaNV)(THANNHAN − DA_NV)",
+        "π(MaNV)(DA_NV − THANNHAN)",
+        "π(MaNV)(DA_NV) ∪ π(MaNV)(THANNHAN)",
+        "π(MaNV)(DA_NV) ∩ π(MaNV)(THANNHAN)"
+      ],
+      "correct": 3,
+      "reason": "Phép giao (∩) hai tập MaNV từ DA_NV và THANNHAN cho danh sách nhân viên thỏa mãn đồng thời cả hai điều kiện."
+    },
+    {
+      "question": "Cho NHANVIEN(MaNV, HoTen, HeSoLuong), với lương = HeSoLuong × 1.800.000. Biểu thức đại số quan hệ nào cho danh sách MaNV, HoTen, Lương?",
+      "level": 2,
+      "blocks": [],
+      "answers": [
+        "π(MaNV, HoTen, Lương)(Lương := HeSoLuong * 1800000(NHANVIEN))",
+        "π(HeSoLuong)(NHANVIEN)",
+        "π(MaNV, HoTen)(NHANVIEN)",
+        "σ(HeSoLuong>0)(NHANVIEN)"
+      ],
+      "correct": 0,
+      "reason": "Tính thuộc tính suy dẫn Lương = HeSoLuong * 1800000 rồi chiếu lấy MaNV, HoTen, Lương."
+    },
+    {
+      "question": "Cho hai quan hệ cùng lược đồ: R1(A,B) = {(1,2), (2,3), (3,4)} và R2(A,B) = {(2,3), (4,5)}. Tập bộ của R1 − R2 là gì?",
+      "level": 2,
+      "blocks": [],
+      "answers": [
+        "{ (1,2), (3,4) }",
+        "{ (3,4) }",
+        "{ (1,2) }",
+        "{ (2,3), (4,5) }"
+      ],
+      "correct": 0,
+      "reason": "Phép trừ R1 − R2 giữ lại các bộ thuộc R1 nhưng không thuộc R2, nên loại (2,3) còn {(1,2), (3,4)}."
+    },
+    {
+      "question": "Mô hình CSDL nào sau đây thuộc nhóm mô hình logic?",
+      "level": 1,
+      "blocks": [],
+      "answers": [
+        "Mô hình ER.",
+        "Mô hình vật lý.",
+        "Mô hình đối tượng.",
+        "Mô hình quan hệ."
+      ],
+      "correct": 3,
+      "reason": "Mô hình quan hệ thuộc nhóm mô hình dữ liệu logic; mô hình ER thuộc mức quan niệm."
+    },
+    {
+      "question": "Trong mô hình ER, NHANVIEN(MaNV, HoTen, HeSoLuong) và DONVI(MaDV, TenDV) có liên kết QLY 1–1; phía NHANVIEN tham gia toàn bộ, phía DONVI tham gia bộ phận. Theo quy tắc chuyển liên kết 1–1, nên đặt khóa ngoại ở đâu?",
+      "level": 2,
+      "blocks": [],
+      "answers": [
+        "Tạo bảng QLY(MaNV, MaDV).",
+        "Thêm MaDV vào NHANVIEN.",
+        "Thêm MaNV vào DONVI (vì phía NHANVIEN tham gia bắt buộc).",
+        "Không cần khóa ngoại."
+      ],
+      "correct": 1,
+      "reason": "Với liên kết 1–1 có một phía tham gia toàn bộ (NHANVIEN), đặt khóa ngoại MaDV vào bảng NHANVIEN để tránh giá trị NULL."
+    },
+    {
+      "question": "Cho DA_NV(MaDA, MaNV, SoGio) và THANNHAN(TenTN, NS, GT, MaNV). Biểu thức đại số quan hệ nào cho danh sách mã nhân viên có tham gia dự án hoặc có thân nhân?",
+      "level": 2,
+      "blocks": [],
+      "answers": [
+        "π(MaNV)(DA_NV) ∩ π(MaNV)(THANNHAN)",
+        "π(MaNV)(DA_NV) ∪ π(MaNV)(THANNHAN)",
+        "π(MaNV)(THANNHAN − DA_NV)",
+        "π(MaNV)(DA_NV − THANNHAN)"
+      ],
+      "correct": 1,
+      "reason": "Phép hợp (∪) hai tập MaNV từ DA_NV và THANNHAN cho danh sách nhân viên thỏa mãn ít nhất một trong hai điều kiện."
+    },
+    {
+      "question": "Trong mô hình ER, NHANVIEN và DONVI có liên kết LAMVIEC 1–N, phía DONVI là 1 và phía NHANVIEN là N. Phát biểu nào đúng?",
+      "level": 1,
+      "blocks": [],
+      "answers": [
+        "Mỗi nhân viên không thuộc đơn vị nào.",
+        "Mỗi nhân viên làm việc cho đúng một đơn vị, mỗi đơn vị có thể có nhiều nhân viên.",
+        "Mỗi nhân viên chỉ có thể làm việc cho nhiều đơn vị.",
+        "Mỗi đơn vị chỉ có một nhân viên."
+      ],
+      "correct": 1,
+      "reason": "Liên kết 1–N từ DONVI (1) sang NHANVIEN (N) nghĩa là mỗi nhân viên thuộc một đơn vị và mỗi đơn vị có nhiều nhân viên."
+    },
+    {
+      "question": "Thuộc tính “Tuổi” được tính từ thuộc tính “Năm sinh” là ví dụ của loại thuộc tính nào?",
+      "level": 1,
+      "blocks": [],
+      "answers": [
+        "Thuộc tính lưu trữ.",
+        "Thuộc tính đơn trị.",
+        "Thuộc tính đa trị.",
+        "Thuộc tính suy dẫn."
+      ],
+      "correct": 3,
+      "reason": "Tuổi được tính từ Năm sinh nên là thuộc tính suy dẫn (derived attribute)."
+    },
+    {
+      "question": "Cho NHANVIEN(MaNV, HoTen, NgaySinh, GioiTinh, HeSoLuong, MaP). Biểu thức đại số quan hệ nào phù hợp để lấy danh sách nhân viên nữ của phòng có mã ‘P01’?",
+      "level": 2,
+      "blocks": [],
+      "answers": [
+        "σ(GioiTinh='Nữ' ∧ MaP='P01')(NHANVIEN)",
+        "π(HoTen)(NHANVIEN)",
+        "σ(GioiTinh='Nữ' ∨ MaP='P01')(NHANVIEN)",
+        "σ(MaP='P01')(π(MaNV,HoTen)(NHANVIEN))"
+      ],
+      "correct": 0,
+      "reason": "Dùng phép chọn σ với điều kiện hội (∧) cho cả GioiTinh='Nữ' và MaP='P01'."
+    },
+    {
+      "question": "“Quan hệ r(R)” trong mô hình quan hệ là gì?",
+      "level": 1,
+      "blocks": [],
+      "answers": [
+        "Một phép toán trên lược đồ.",
+        "Một tập các bộ (tuple) trên lược đồ R thỏa mãn miền giá trị.",
+        "Một khóa của lược đồ.",
+        "Một thuộc tính của lược đồ."
+      ],
+      "correct": 1,
+      "reason": "Quan hệ r(R) là tập hợp các bộ (tuple) trên lược đồ R thỏa mãn miền giá trị các thuộc tính."
+    },
+    {
+      "question": "Mô hình ER có NHANVIEN – THANNHAN, liên kết CO_THANHNHAN 1–N từ NHANVIEN sang THANNHAN. Khi chuyển sang mô hình quan hệ, lược đồ nào đúng nhất?",
+      "level": 2,
+      "blocks": [],
+      "answers": [
+        "NHANVIEN(MaNV, HoTen); THANNHAN(TenTN, QuanHe).",
+        "NHANVIEN(MaNV, HoTen, TenTN, QuanHe).",
+        "NHANVIEN(MaNV, HoTen, ...); THANNHAN(MaNV, TenTN, GioiTinh, NgaySinh, QuanHe).",
+        "THANNHAN(MaNV, HoTen, TenTN)."
+      ],
+      "correct": 2,
+      "reason": "Liên kết 1–N chuyển bằng cách thêm khóa chính MaNV của phía 1 (NHANVIEN) làm khóa ngoại vào phía N (THANNHAN)."
+    },
+    {
+      "question": "Trong mô hình ER, “bậc của liên kết” là gì?",
+      "level": 1,
+      "blocks": [],
+      "answers": [
+        "Số lượng bộ trong liên kết.",
+        "Số ràng buộc trên liên kết.",
+        "Số kiểu thực thể tham gia trong liên kết.",
+        "Số thuộc tính của kiểu thực thể."
+      ],
+      "correct": 2,
+      "reason": "Bậc của liên kết là số lượng kiểu thực thể tham gia vào liên kết đó."
+    },
+    {
+      "question": "Phép chiếu (projection) trong đại số quan hệ có tác dụng gì?",
+      "level": 1,
+      "blocks": [],
+      "answers": [
+        "Chọn các bộ thỏa mãn điều kiện.",
+        "Chọn một số thuộc tính (cột) cần quan tâm.",
+        "Nhân hai quan hệ lại với nhau.",
+        "Xóa các bộ trùng nhau theo điều kiện."
+      ],
+      "correct": 1,
+      "reason": "Phép chiếu (π) trích xuất một tập con các thuộc tính (cột) từ quan hệ."
+    },
+    {
+      "question": "Cho SV(MaSV, HoTen, Lop), MON(MaMH, TenMH), KQ(MaSV, MaMH, Diem). Biểu thức đại số quan hệ nào cho danh sách MaSV, HoTen của những sinh viên chưa có điểm môn ‘CSDL’?",
+      "level": 3,
+      "blocks": [],
+      "answers": [
+        "π(MaSV, HoTen)(SV) − π(MaSV, HoTen)(σ(TenMH='CSDL')(SV ⨝ KQ ⨝ MON))",
+        "π(MaSV, HoTen)(SV) − π(MaSV, HoTen)(σ(TenMH='CSDL')(SV ⨝ SV.MaSV = KQ.MaSV KQ ⨝ KQ.MaMH = MON.MaMH MON))",
+        "π(MaSV, HoTen)(σ(TenMH='CSDL')(SV ⨝ KQ ⨝ MON))",
+        "π(MaSV, HoTen)(SV)"
+      ],
+      "correct": 1,
+      "reason": "Lấy tất cả sinh viên trừ đi tập sinh viên đã có điểm môn CSDL (kết nối SV, KQ, MON theo khóa tương ứng)."
+    },
+    {
+      "question": "Trong mô hình CSDL quan hệ, “lược đồ quan hệ R(A1,…,An)” là gì?",
+      "level": 1,
+      "blocks": [],
+      "answers": [
+        "Mô tả tập thuộc tính cần quản lý của một đối tượng và mối liên hệ giữa chúng.",
+        "Một bảng cụ thể chứa dữ liệu.",
+        "Khóa ngoại của quan hệ.",
+        "Tập các bộ (tuple) tại một thời điểm."
+      ],
+      "correct": 0,
+      "reason": "Lược đồ quan hệ R(A1,...,An) mô tả cấu trúc gồm tên quan hệ và tập các thuộc tính cần quản lý."
+    },
+    {
+      "question": "Cho SINHVIEN(MaSV, HoTen, Lop, NamSinh), với Tuổi = 2025 − NamSinh. Trong thiết kế CSDL, nên lưu các thuộc tính nào?",
+      "level": 2,
+      "blocks": [],
+      "answers": [
+        "Lưu cả NamSinh và Tuoi như thuộc tính lưu trữ.",
+        "Chỉ lưu NamSinh, không lưu Tuoi; dùng Tuoi là thuộc tính suy dẫn.",
+        "Chỉ lưu Tuoi, không lưu NamSinh.",
+        "Không lưu cả hai."
+      ],
+      "correct": 1,
+      "reason": "Chỉ lưu NamSinh và suy dẫn Tuổi khi cần để tránh dữ liệu lỗi thời và dư thừa."
+    },
+    {
+      "question": "Liên kết 1–N (một – nhiều) giữa A và B có ý nghĩa gì?",
+      "level": 1,
+      "blocks": [],
+      "answers": [
+        "Một thể hiện B liên kết với nhiều A, mỗi A chỉ với một B.",
+        "Một thể hiện A liên kết với nhiều thể hiện B, mỗi thể hiện B chỉ liên kết với một A.",
+        "Mỗi A liên kết với một B và ngược lại.",
+        "Mỗi A liên kết với nhiều B và mỗi B cũng liên kết với nhiều A."
+      ],
+      "correct": 1,
+      "reason": "Liên kết 1–N giữa A và B nghĩa là một thể hiện A ứng với nhiều B, còn mỗi B chỉ ứng với một A."
+    },
+    {
+      "question": "Thực thể SINHVIEN có thuộc tính MaSV (khóa), HoTen, NgaySinh, GioiTinh, DienThoai (thuộc tính đa trị). Khi chuyển sang mô hình quan hệ, cần thêm bảng nào?",
+      "level": 2,
+      "blocks": [],
+      "answers": [
+        "Không cần bảng nào, dùng thuộc tính đa trị trong quan hệ.",
+        "Bảng SV_DIENTHOAI(DienThoai) là đủ.",
+        "Chỉ cần bảng SINHVIEN(MaSV, HoTen, NgaySinh, GioiTinh, DienThoai).",
+        "Bảng SINHVIEN(MaSV, HoTen, NgaySinh, GioiTinh) và bảng SV_DIENTHOAI(MaSV, DienThoai)."
+      ],
+      "correct": 3,
+      "reason": "Thuộc tính đa trị DienThoai được tách thành bảng riêng gồm khóa chính của SINHVIEN và thuộc tính đa trị đó."
+    },
+    {
+      "question": "Ưu điểm cơ bản của quản lý dữ liệu bằng CSDL so với quản lý bằng file là gì?",
+      "level": 1,
+      "blocks": [],
+      "answers": [
+        "Không cần sao lưu dữ liệu.",
+        "Dễ viết chương trình hơn.",
+        "Không cần người quản trị.",
+        "Giảm dư thừa, đảm bảo nhất quán, hỗ trợ chia sẻ dữ liệu và an toàn bảo mật."
+      ],
+      "correct": 3,
+      "reason": "CSDL giúp giảm dư thừa, đảm bảo tính nhất quán, chia sẻ dữ liệu và tăng cường bảo mật so với hệ thống tệp."
+    },
+    {
+      "question": "Trong tối ưu hóa truy vấn đại số quan hệ, thứ tự ưu tiên thường là gì?",
+      "level": 2,
+      "blocks": [],
+      "answers": [
+        "Kết nối → Chọn → Chiếu.",
+        "Chọn → Chiếu → Kết nối.",
+        "Chiếu → Kết nối → Chọn.",
+        "Chiếu → Chọn → Kết nối."
+      ],
+      "correct": 1,
+      "reason": "Tối ưu hóa truy vấn ưu tiên đẩy phép chọn và phép chiếu xuống trước phép kết nối để giảm kích thước bảng trung gian."
+    },
+    {
+      "question": "Thuộc tính đa trị trong mô hình ER được ký hiệu như thế nào?",
+      "level": 1,
+      "blocks": [],
+      "answers": [
+        "Hình elip nét đơn.",
+        "Hình elip nét đứt.",
+        "Hình chữ nhật nét đôi.",
+        "Hình elip nét đôi (elip kép)."
+      ],
+      "correct": 3,
+      "reason": "Thuộc tính đa trị trong sơ đồ ER được ký hiệu bằng hình elip nét đôi."
+    },
+    {
+      "question": "Theo quy tắc chuyển ER sang mô hình quan hệ, mối liên kết n–m giữa hai kiểu thực thể mạnh được chuyển thành gì?",
+      "level": 2,
+      "blocks": [],
+      "answers": [
+        "Không cần chuyển, gộp vào một trong hai bảng.",
+        "Một lược đồ quan hệ mới, chứa khóa của các kiểu thực thể tham gia và thuộc tính của liên kết (nếu có).",
+        "Hai lược đồ quan hệ mới.",
+        "Một thuộc tính đa trị."
+      ],
+      "correct": 1,
+      "reason": "Liên kết n–m giữa hai thực thể mạnh được chuyển thành một bảng mới chứa khóa chính của cả hai bên và thuộc tính của liên kết."
+    },
+    {
+      "question": "Cho SV(MaSV, HoTen, Lop), MON(MaMH, TenMH), KQ(MaSV, MaMH, Diem). Biểu thức đại số quan hệ nào cho họ tên sinh viên và tên môn học có điểm < 5?",
+      "level": 2,
+      "blocks": [],
+      "answers": [
+        "π(HoTen, TenMH)(σ(Diem<5)(SV ⨝ SV.MaSV = KQ.MaSV KQ ⨝ KQ.MaMH = MON.MaMH MON))",
+        "π(TenMH)(σ(Diem<5)(MON))",
+        "π(HoTen)(σ(Diem<5)(SV))",
+        "σ(Diem<5)(KQ)"
+      ],
+      "correct": 0,
+      "reason": "Kết nối SV, KQ, MON theo MaSV và MaMH, chọn các bộ có Diem < 5 rồi chiếu lấy HoTen và TenMH."
+    },
+    {
+      "question": "Ràng buộc toàn phần (total) trên kiểu cha trong EER có nghĩa là gì?",
+      "level": 1,
+      "blocks": [],
+      "answers": [
+        "Chỉ một vài thực thể kiểu cha có kiểu con.",
+        "Một thực thể cha không thể thuộc kiểu con.",
+        "Không có thực thể nào thuộc kiểu cha.",
+        "Mọi thực thể của kiểu cha đều phải thuộc ít nhất một kiểu con."
+      ],
+      "correct": 3,
+      "reason": "Ràng buộc toàn phần (total) yêu cầu mọi thực thể thuộc kiểu cha đều phải thuộc ít nhất một kiểu con."
+    },
+    {
+      "question": "Cho KETQUA(MaSV, MaMH, Diem), trong đó MaSV và MaMH là khóa chính. Biểu thức nào sửa điểm của sinh viên MaSV='S01', MaMH='CSDL' từ 6 thành 8?",
+      "level": 2,
+      "blocks": [],
+      "answers": [
+        "INSERT(KETQUA; MaSV='S01', MaMH='CSDL', Diem=8)",
+        "DEL(KETQUA; MaSV='S01', MaMH='CSDL')",
+        "σ(MaSV='S01')(KETQUA)",
+        "CH(KETQUA; MaSV='S01', MaMH='CSDL'; Diem=8)"
+      ],
+      "correct": 3,
+      "reason": "Phép cập nhật (CH) dùng để thay đổi giá trị thuộc tính Diem thành 8 cho bộ xác định bởi khóa (MaSV, MaMH)."
+    },
+    {
+      "question": "Khóa chính (primary key) của một lược đồ quan hệ là gì?",
+      "level": 1,
+      "blocks": [],
+      "answers": [
+        "Một thuộc tính có kiểu số nguyên.",
+        "Thuộc tính có thể trùng nhau.",
+        "Tập thuộc tính bất kỳ.",
+        "Tập thuộc tính có giá trị duy nhất cho mỗi bộ và được chọn để định danh bộ."
+      ],
+      "correct": 3,
+      "reason": "Khóa chính là tập thuộc tính xác định duy nhất mỗi bộ trong quan hệ và không nhận giá trị NULL."
+    },
+    {
+      "question": "Với lược đồ ER “Quản lý đề án công ty” gồm NHANVIEN, DONVI, DUAN, THANNHAN, NV_DA, biểu thức đại số quan hệ nào có thể biểu diễn yêu cầu “Thống kê số dự án của từng đơn vị đã thực hiện” ở mức tổng quát?",
+      "level": 2,
+      "blocks": [],
+      "answers": [
+        "F sum(SoGio)(NV_DA)",
+        "F count(MaNV)(NHANVIEN)",
+        "MaDA F count(MaDV)(DUAN)",
+        "MaDV F count(MaDA)(DUAN)"
+      ],
+      "correct": 3,
+      "reason": "Nhóm theo MaDV và áp dụng hàm gộp count(MaDA) trên quan hệ DUAN để đếm số dự án của từng đơn vị."
+    },
+    {
+      "question": "Đại số quan hệ là gì?",
+      "level": 1,
+      "blocks": [],
+      "answers": [
+        "Chỉ là các phép toán trên số nguyên.",
+        "Ngôn ngữ hình thức gồm các phép toán trên quan hệ để tạo ra quan hệ mới mà không làm thay đổi quan hệ ban đầu.",
+        "Mô hình dữ liệu vật lý.",
+        "Tập các hàm trong SQL Server."
+      ],
+      "correct": 1,
+      "reason": "Đại số quan hệ là ngôn ngữ hình thức gồm các phép toán trên quan hệ, trả về quan hệ mới mà không sửa quan hệ gốc."
+    },
+    {
+      "question": "Cho SV(MaSV, HoTen, Lop) và KQ(MaSV, MaMH, Diem). Biểu thức đại số quan hệ nào cho danh sách mã sinh viên có điểm môn ‘CSDL’ > 7?",
+      "level": 2,
+      "blocks": [],
+      "answers": [
+        "π(MaSV)(σ(MaMH='CSDL' ∧ Diem>7)(KQ))",
+        "π(MaSV)(σ(Diem>7)(SV))",
+        "π(MaSV)(σ(MaMH='CSDL')(SV))",
+        "σ(Diem>7)(SV × KQ)"
+      ],
+      "correct": 0,
+      "reason": "Chọn các bộ trong KQ thỏa mãn MaMH='CSDL' và Diem > 7 rồi chiếu lấy MaSV."
+    },
+    {
+      "question": "Phép chọn (selection) trong đại số quan hệ có tác dụng gì?",
+      "level": 1,
+      "blocks": [],
+      "answers": [
+        "Chọn một số cột theo tên thuộc tính.",
+        "Xóa một thuộc tính khỏi lược đồ.",
+        "Chọn các bộ (hàng) thỏa mãn điều kiện.",
+        "Kết nối hai quan hệ với nhau."
+      ],
+      "correct": 2,
+      "reason": "Phép chọn (σ) lọc ra các bộ (hàng) thỏa mãn điều kiện chọn cho trước."
+    },
+    {
+      "question": "Trong mô hình EER, “chuyên biệt hóa” (specialization) là gì?",
+      "level": 1,
+      "blocks": [],
+      "answers": [
+        "Quá trình xác định các thuộc tính khóa.",
+        "Quá trình xác định kiểu cha từ các kiểu con.",
+        "Quá trình chuẩn hóa lược đồ quan hệ.",
+        "Quá trình xác định các kiểu thực thể con từ một kiểu thực thể cha dựa trên các đặc tính riêng."
+      ],
+      "correct": 3,
+      "reason": "Chuyên biệt hóa là quá trình phân rã một kiểu thực thể cha thành các kiểu thực thể con có đặc tính riêng."
+    },
+    {
+      "question": "Cho NHANVIEN(MaNV, HoTen, MaDV) và DONVI(MaDV, TenDV). Biểu thức đại số quan hệ nào cho danh sách họ tên nhân viên thuộc đơn vị có TenDV = 'Hanh chinh'?",
+      "level": 2,
+      "blocks": [],
+      "answers": [
+        "π(HoTen)(σ(TenDV='Hanh chinh')(NHANVIEN ⨝ NHANVIEN.MaDV = DONVI.MaDV DONVI))",
+        "π(HoTen)(σ(MaDV='Hanh chinh')(NHANVIEN))",
+        "σ(TenDV='Hanh chinh')(NHANVIEN)",
+        "π(HoTen)(NHANVIEN)"
+      ],
+      "correct": 0,
+      "reason": "Kết nối NHANVIEN với DONVI theo MaDV, chọn đơn vị có TenDV='Hanh chinh' rồi chiếu lấy HoTen."
+    },
+    {
+      "question": "Cho R(X,Y) và S(Y,Z). Biểu thức đại số quan hệ nào tương đương với phép kết nối tự nhiên R * S?",
+      "level": 2,
+      "blocks": [],
+      "answers": [
+        "σ(R.Y = S.Y)(R × S)",
+        "π(X,Z)(R × S)",
+        "R × S",
+        "π(X,Y,Z)(σ(R.Y = S.Y)(R × S))"
+      ],
+      "correct": 3,
+      "reason": "Kết nối tự nhiên R * S tương đương tích Descartes R × S, chọn các bộ thỏa R.Y = S.Y và chiếu loại bỏ cột Y trùng lặp."
+    },
+    {
+      "question": "Chọn khẳng định đúng nhất khi mô tả về dữ liệu.",
+      "level": 1,
+      "blocks": [],
+      "answers": [
+        "Dữ liệu chỉ là các con số được nhập vào máy tính.",
+        "Dữ liệu luôn có dạng ký tự.",
+        "Dữ liệu không phụ thuộc ngữ cảnh.",
+        "Dữ liệu là các thông tin của đối tượng được lưu trữ trên máy tính."
+      ],
+      "correct": 3,
+      "reason": "Dữ liệu là thông tin của các đối tượng được biểu diễn và lưu trữ trên máy tính."
+    },
+    {
+      "question": "Trong hệ thống CSDL, “Hệ quản trị CSDL (DBMS)” là gì?",
+      "level": 1,
+      "blocks": [],
+      "answers": [
+        "Tập hợp các tệp dữ liệu.",
+        "Phần cứng lưu trữ CSDL.",
+        "Hệ điều hành máy tính.",
+        "Phần mềm chuyên dụng để tạo lập CSDL và cung cấp cơ chế lưu trữ, truy cập dữ liệu."
+      ],
+      "correct": 3,
+      "reason": "DBMS là phần mềm chuyên dụng dùng để tạo lập, lưu trữ, quản lý và truy cập CSDL."
+    },
+    {
+      "question": "Trong mô hình ER, thực thể LOP có thuộc tính MaLop, TenLop, SiSo, GVCN; THONGTIN_LOP có mối liên kết dư thừa chỉ lặp lại các thuộc tính của LOP. Việc loại bỏ mối liên kết dư thừa thể hiện nguyên tắc nào?",
+      "level": 1,
+      "blocks": [],
+      "answers": [
+        "Bổ sung thêm nhiều liên kết cho đầy đủ.",
+        "Nên loại bỏ các mối liên kết dư thừa để mô hình đơn giản, rõ ràng.",
+        "Chuyển mọi liên kết thành thuộc tính.",
+        "Đổi tên tất cả các thực thể."
+      ],
+      "correct": 1,
+      "reason": "Loại bỏ các liên kết dư thừa giúp mô hình ER đơn giản, rõ ràng và tránh trùng lặp thông tin."
+    },
+    {
+      "question": "Trong mô hình ER, “thực thể” là gì?",
+      "level": 1,
+      "blocks": [],
+      "answers": [
+        "Một đối tượng cụ thể hoặc trừu tượng trong thế giới thực, có tồn tại độc lập.",
+        "Một khóa của bảng.",
+        "Một bộ (tuple) trong bảng quan hệ.",
+        "Tên thuộc tính của kiểu thực thể."
+      ],
+      "correct": 0,
+      "reason": "Thực thể là một đối tượng cụ thể hoặc trừu tượng trong thế giới thực có tồn tại độc lập."
+    },
+    {
+      "question": "Khái niệm “cơ sở dữ liệu (CSDL)” được hiểu đúng nhất là gì?",
+      "level": 1,
+      "blocks": [],
+      "answers": [
+        "Bất kỳ thông tin nào trên máy tính.",
+        "Tập hợp các chương trình xử lý dữ liệu.",
+        "Tập hợp dữ liệu được tổ chức có cấu trúc, có liên quan với nhau và lưu trữ trên các thiết bị lưu trữ thông tin.",
+        "Một tệp văn bản lưu trữ dữ liệu."
+      ],
+      "correct": 2,
+      "reason": "CSDL là tập hợp dữ liệu có cấu trúc, có liên quan với nhau và được lưu trữ trên thiết bị lưu trữ."
+    },
+    {
+      "question": "Mức quan niệm (logical/conceptual level) chủ yếu dành cho ai?",
+      "level": 1,
+      "blocks": [],
+      "answers": [
+        "Nhà sản xuất phần cứng.",
+        "Nhà phân tích, thiết kế và quản trị CSDL.",
+        "Người quản lý hệ thống mạng.",
+        "Người dùng cuối."
+      ],
+      "correct": 1,
+      "reason": "Mức quan niệm mô tả cấu trúc logic tổng thể của CSDL, chủ yếu phục vụ nhà phân tích, thiết kế và quản trị CSDL."
+    },
+    {
+      "question": "Khóa ngoại (foreign key) được định nghĩa là gì?",
+      "level": 1,
+      "blocks": [],
+      "answers": [
+        "Thuộc tính bất kỳ không thuộc khóa chính.",
+        "Thuộc tính của quan hệ này nhưng là khóa chính của một quan hệ khác.",
+        "Thuộc tính có kiểu ký tự.",
+        "Thuộc tính dùng để sắp xếp."
+      ],
+      "correct": 1,
+      "reason": "Khóa ngoại là thuộc tính (hoặc tập thuộc tính) của một quan hệ tham chiếu đến khóa chính của quan hệ khác."
+    },
+    {
+      "question": "EER có kiểu cha NHANVIEN và các kiểu con NVCONGNHAT, NVCODINH; chuyên biệt hóa rời rạc, toàn phần. Khẳng định nào đúng?",
+      "level": 2,
+      "blocks": [],
+      "answers": [
+        "Một nhân viên có thể đồng thời là NVCONGNHAT và NVCODINH.",
+        "Mọi nhân viên đều thuộc đúng một trong hai kiểu: NVCONGNHAT hoặc NVCODINH.",
+        "Một nhân viên có thể không phải là NHANVIEN.",
+        "Có nhân viên không thuộc kiểu con nào."
+      ],
+      "correct": 1,
+      "reason": "Rời rạc (disjoint) và toàn phần (total) nghĩa là mọi nhân viên thuộc đúng một trong các kiểu con."
+    },
+    {
+      "question": "ER mô tả hệ thống ký túc xá gồm TOANHA, PHONG, SINHVIEN, NHANVIEN và các liên kết. Khi chuyển sang mô hình quan hệ, phát biểu nào đúng?",
+      "level": 2,
+      "blocks": [],
+      "answers": [
+        "Không cần bảng cho thuộc tính đa trị điện thoại của nhân viên và sinh viên.",
+        "Không cần bảng riêng cho thực thể yếu.",
+        "Chỉ cần một bảng KTX chứa tất cả thuộc tính của TOANHA, PHONG, SINHVIEN, NHANVIEN.",
+        "Cần thêm các bảng NV_DT(MaNV, DienThoai) và SV_DT(MaSV, DienThoai) cho thuộc tính đa trị điện thoại."
+      ],
+      "correct": 3,
+      "reason": "Mỗi thuộc tính đa trị (điện thoại của nhân viên và sinh viên) phải được tách thành một bảng riêng kèm khóa chính tương ứng."
+    },
+    {
+      "question": "Kiểu thực thể yếu (weak entity) có đặc điểm gì?",
+      "level": 1,
+      "blocks": [],
+      "answers": [
+        "Không được phép tham gia liên kết.",
+        "Luôn có thuộc tính khóa riêng không phụ thuộc gì.",
+        "Không có thuộc tính nào.",
+        "Sự tồn tại phụ thuộc vào một kiểu thực thể khác và được biểu diễn bằng hình chữ nhật nét đôi."
+      ],
+      "correct": 3,
+      "reason": "Kiểu thực thể yếu phụ thuộc tồn tại vào thực thể chủ và được ký hiệu bằng hình chữ nhật nét đôi."
+    }
+  ]
+}
