@@ -11,11 +11,11 @@ permissions:
 jobs:
   publish:
     if: >-
-      vars.AUTO_PUBLISH == 'true' &&
       github.event.workflow_run.event == 'pull_request' &&
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
-      startsWith(github.event.workflow_run.head_branch, 'quiz-submission/')
+      ((vars.AUTO_PUBLISH == 'true' && startsWith(github.event.workflow_run.head_branch, 'quiz-submission/')) ||
+      (vars.AUTO_PUBLISH_ADMIN == 'true' && startsWith(github.event.workflow_run.head_branch, 'quiz-admin-auto/')))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -27,8 +27,9 @@ jobs:
           python-version: "3.12"
       - name: Install image validator dependency
         run: python -m pip install Pillow
-      - name: Revalidate and publish one submission
+      - name: Revalidate and publish one change
         env:
           QUIZ_PUBLISH_TOKEN: ${{ secrets.QUIZ_PUBLISH_TOKEN }}
           SUBMISSION_BOT_ID: ${{ vars.SUBMISSION_BOT_ID }}
+          AUTO_PUBLISH_ADMIN: ${{ vars.AUTO_PUBLISH_ADMIN }}
         run: python tools/publish_submission.py

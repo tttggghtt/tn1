@@ -1415,31 +1415,31 @@ input:not([type=checkbox],[type=range]):focus, select:focus, textarea:focus {
   font-size:23px;
   line-height:1;
 }
-.shared-filter {
-  display:grid;
-  grid-template-columns:auto minmax(0,1fr);
-  align-items:center;
-  gap:12px;
-  margin-bottom:17px;
-  color:var(--muted);
-  font-size:13px;
-  font-weight:600;
-}
-.shared-filter select { width:100%; min-width:0; color:var(--ink); font-size:14px; }
 .shared-list {
   display:grid;
-  gap:17px;
+  gap:8px;
   min-height:0;
   overflow:auto;
   overscroll-behavior:contain;
 }
-.shared-group h3 {
-  margin:0 0 7px 2px;
-  color:var(--muted);
-  font-size:13px;
+.shared-group summary {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-height:44px;
+  padding:9px 12px;
+  border:1px solid var(--line);
+  border-radius:11px;
+  background:var(--bg);
+  cursor:pointer;
   font-weight:650;
-  letter-spacing:0;
 }
+.shared-group summary::-webkit-details-marker { display:none; }
+.shared-group summary::before { content:""; flex:none; width:7px; height:7px; border:solid var(--muted); border-width:0 1.5px 1.5px 0; transform:rotate(-45deg); }
+.shared-group[open] summary::before { transform:rotate(45deg); }
+.shared-group summary small { margin-left:auto; white-space:nowrap; }
+.shared-group[open] .shared-decks { margin-top:7px; }
+.shared-group summary:focus-visible { outline-offset:-3px; }
 .shared-decks { display:grid; gap:7px; margin:0; padding:0; list-style:none; }
 .shared-deck {
   display:grid;
@@ -1479,8 +1479,6 @@ input:not([type=checkbox],[type=range]):focus, select:focus, textarea:focus {
 .shared-status:not(:empty) { margin-top:12px; }
 @media (max-width:420px) {
   .shared-header { margin-bottom:13px; }
-  .shared-filter { margin-bottom:14px; }
-  .shared-list { gap:14px; }
   .shared-open { gap:6px; padding-inline:10px; }
   .shared-report { margin-right:3px; padding-inline:6px; }
 }

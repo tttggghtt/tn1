@@ -1,4 +1,4 @@
-"""Publish a verified Worker PR using only trusted code and a single JSON blob."""
+"""Publish verified Worker PRs using trusted code and allowlisted JSON files."""
 import base64
 import json
 import os
@@ -12,10 +12,14 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from build import MAX_QUESTIONS
 from check_quiz import check, unique
+from quiz_library import MAX_SETTINGS_BYTES, SETTINGS_FILE, parse_settings
 from validate_pr import SUBMISSION_PREFIX, SUBMISSION_STEM
 
 MAX_UPLOAD = 20_000_000
 SHA = re.compile(r"[a-f0-9]{40}")
+UUID = r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}"
+ADMIN_BRANCH = re.compile(r"quiz-admin-auto/" + UUID)
+ADMIN_UPLOAD = re.compile(r"quiz-bank/de-" + UUID + r"\.json")
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -41,17 +45,18 @@ def client(repository, token):
     return github
 
 
-def candidate(event, repository, bot_id, github):
+def candidate(event, repository, bot_id, github, auto_admin=False):
     run = event.get("workflow_run", {})
     if (run.get("name") != "Validate quiz PR" or run.get("event") != "pull_request"
             or run.get("conclusion") != "success"
             or (run.get("head_repository") or {}).get("full_name") != repository):
         return None
     branch, head = run.get("head_branch"), run.get("head_sha")
-    if not isinstance(branch, str) or not branch.startswith(SUBMISSION_PREFIX) or not isinstance(head, str) or not SHA.fullmatch(head):
+    if not isinstance(branch, str) or not isinstance(head, str) or not SHA.fullmatch(head):
         return None
-    stem = branch[len(SUBMISSION_PREFIX):]
-    if not SUBMISSION_STEM.fullmatch(stem):
+    admin = auto_admin and ADMIN_BRANCH.fullmatch(branch)
+    stem = branch[len(SUBMISSION_PREFIX):] if branch.startswith(SUBMISSION_PREFIX) else ""
+    if not admin and not SUBMISSION_STEM.fullmatch(stem):
         return None
     query = urlencode({"state":"open", "base":"main", "head":repository.split("/")[0] + ":" + branch, "per_page":2})
     pulls = github("/pulls?" + query)
@@ -64,11 +69,18 @@ def candidate(event, repository, bot_id, github):
             or pull["head"].get("sha") != head or (pull["head"].get("repo") or {}).get("full_name") != repository
             or pull["base"].get("ref") != "main" or (pull["base"].get("repo") or {}).get("full_name") != repository):
         return None
-    name = stem + ".json"
-    files = github(f"/pulls/{number}/files?per_page=2")
-    if (len(files) != 1 or files[0].get("status") != "added" or files[0].get("filename") != "quiz-bank/" + name):
+    files = github(f"/pulls/{number}/files?per_page=3")
+    if admin:
+        paths = {item["filename"]: item["status"] for item in files}
+        if len(paths) != len(files) or not files or len(files) > 2:
+            return None
+        allowed = ((path == SETTINGS_FILE and status in {"added", "modified"}) or
+                   (ADMIN_UPLOAD.fullmatch(path) and status == "added") for path, status in paths.items())
+        if not all(allowed) or len(files) == 2 and SETTINGS_FILE not in paths:
+            return None
+    elif (len(files) != 1 or files[0].get("status") != "added" or files[0].get("filename") != f"quiz-bank/{stem}.json"):
         return None
-    return number, head, name, files[0].get("sha")
+    return number, head, files
 
 
 def find_tree_entry(github, tree, path):
@@ -80,20 +92,21 @@ def find_tree_entry(github, tree, path):
     return next((entry for entry in data["tree"] if entry["path"] == path), {})
 
 
-def validate_blob(github, head, name, expected):
-    tree = github(f"/git/commits/{head}")["tree"]["sha"]
-    bank = find_tree_entry(github, tree, "quiz-bank")
-    entry = find_tree_entry(github, bank.get("sha"), name)
+def read_blob(github, entry, expected, limit):
     size, blob_sha = entry.get("size"), entry.get("sha")
     if (entry.get("type") != "blob" or entry.get("mode") != "100644" or blob_sha != expected
-            or not isinstance(blob_sha, str) or not SHA.fullmatch(blob_sha) or type(size) is not int or not 1 <= size <= MAX_UPLOAD):
+            or not isinstance(blob_sha, str) or not SHA.fullmatch(blob_sha) or type(size) is not int or not 1 <= size <= limit):
         raise ValueError("Expected a regular quiz JSON blob within the upload limit.")
-    blob = github(f"/git/blobs/{blob_sha}", max_bytes=MAX_UPLOAD * 2 + 4096)
+    blob = github(f"/git/blobs/{blob_sha}", max_bytes=limit * 2 + 4096)
     if blob.get("encoding") != "base64" or blob.get("sha") != blob_sha:
         raise ValueError("Unexpected quiz blob encoding.")
     raw = base64.b64decode("".join(blob["content"].split()), validate=True)
     if len(raw) != size:
         raise ValueError("Unexpected quiz blob length.")
+    return raw
+
+
+def validate_quiz(raw, name):
     quiz = json.loads(raw, object_pairs_hook=unique)
     if not isinstance(quiz, dict) or not isinstance(quiz.get("questions"), list) or not 1 <= len(quiz["questions"]) <= MAX_QUESTIONS:
         raise ValueError("Expected a quiz with a valid question count.")
@@ -106,13 +119,23 @@ def validate_blob(github, head, name, expected):
             raise ValueError("Quiz images must be embedded.")
 
 
-def publish(event, repository, bot_id, github):
-    pr = candidate(event, repository, bot_id, github)
+def publish(event, repository, bot_id, github, auto_admin=False):
+    pr = candidate(event, repository, bot_id, github, auto_admin)
     if pr is None:
         print("No eligible Worker submission to publish.")
         return
-    number, head, filename, blob_sha = pr
-    validate_blob(github, head, filename, blob_sha)
+    number, head, files = pr
+    tree = github(f"/git/commits/{head}")["tree"]["sha"]
+    for item in files:
+        filename = item["filename"]
+        if filename == SETTINGS_FILE:
+            entry = find_tree_entry(github, tree, filename)
+            parse_settings(read_blob(github, entry, item.get("sha"), MAX_SETTINGS_BYTES))
+        else:
+            bank = find_tree_entry(github, tree, "quiz-bank")
+            name = filename.split("/", 1)[1]
+            entry = find_tree_entry(github, bank.get("sha"), name)
+            validate_quiz(read_blob(github, entry, item.get("sha"), MAX_UPLOAD), name)
     result = github(f"/pulls/{number}/merge", "PUT", {"sha":head, "merge_method":"squash"})
     if result.get("merged") is not True:
         raise ValueError("GitHub did not merge the PR. Check main branch rules and enabled merge methods.")
@@ -126,7 +149,7 @@ def main():
     if not __debug__ or not re.fullmatch(r"[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+", repository) or not token or not re.fullmatch(r"[1-9][0-9]{0,18}", bot):
         sys.exit("Set QUIZ_PUBLISH_TOKEN and the numeric SUBMISSION_BOT_ID, and run Python without -O.")
     try:
-        publish(event, repository, int(bot), client(repository, token))
+        publish(event, repository, int(bot), client(repository, token), os.environ.get("AUTO_PUBLISH_ADMIN") == "true")
     except HTTPError as error:
         sys.exit(f"GitHub returned HTTP {error.code}. The submission was not published.")
     except (AssertionError, KeyError, OSError, ValueError) as error:

@@ -22,7 +22,7 @@ export function gitHubClient(repository, token) {
     if (body !== undefined) headers["Content-Type"] = "application/json";
     const response = await fetch(endpoint + path, {
       method, headers, body: body === undefined ? undefined : JSON.stringify(body),
-      redirect: "error", signal: AbortSignal.timeout(body === undefined ? 12_000 : 60_000)
+      redirect: "manual", signal: AbortSignal.timeout(body === undefined ? 12_000 : 60_000)
     });
     if (!response.ok) {
       await response.body?.cancel().catch(() => {});

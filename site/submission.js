@@ -18,7 +18,8 @@ export function openSubmission({openModal,closeModal}) {
       <div class="quiz-submit-body">
         <div class="quiz-submit-fields">
           <label>Tên đề<input name="quizTitle" required maxlength="160" placeholder="Tự điền từ JSON"></label>
-          <label>Môn học<select name="suggestedSubject"><option value="">Chưa phân loại</option></select></label>
+          <label>Môn học<select name="suggestedSubject"><option value="">Chưa phân loại</option><option value="$new">+ Thêm môn mới…</option></select></label>
+          <label class="quiz-submit-new-subject" id="newSubjectField" hidden>Tên môn mới<input name="newSubjectName" maxlength="100" placeholder="Ví dụ: Toán rời rạc"></label>
           <label>Credit người gửi<input name="contributor" required maxlength="80" autocomplete="name" placeholder="Tên hoặc biệt danh"></label>
           <label>Mã nộp đề<input name="submissionPin" type="password" maxlength="128" pattern="[A-Za-z0-9_\\-]{6,128}" placeholder="Nếu nhóm yêu cầu"></label>
         </div>
@@ -50,7 +51,9 @@ export function openSubmission({openModal,closeModal}) {
   const titleInput=form.elements.quizTitle;
   const contributor=form.elements.contributor;
   const subjectPicker=form.elements.suggestedSubject;
-  const fields=[titleInput,contributor,fileInput,jsonInput,pinInput,subjectPicker];
+  const newSubjectName=form.elements.newSubjectName;
+  const newSubjectField=form.querySelector("#newSubjectField");
+  const fields=[titleInput,contributor,fileInput,jsonInput,pinInput,subjectPicker,newSubjectName];
   let checked=null, loading=false, sending=false, sent=false, selection=0;
   let changedTitle=false;
   const close=document.querySelector("#submitClose");
@@ -59,9 +62,21 @@ export function openSubmission({openModal,closeModal}) {
   close.focus();
   SharedQuizCatalog.getManifest().then(({subjects})=>{
     if (!form.isConnected || !subjects.length) return;
-    for (const subject of subjects) subjectPicker.add(new Option(subject.title,subject.id));
+    const addNew=subjectPicker.options[subjectPicker.options.length-1];
+    for (const subject of subjects) {
+      const option=new Option(subject.title,subject.id);
+      if (subject.proposed === true) option.dataset.proposed="true";
+      subjectPicker.add(option,addNew);
+    }
   }).catch(()=>{});
-  subjectPicker.addEventListener("change",refresh);
+  subjectPicker.addEventListener("change",()=>{
+    const adding=subjectPicker.value==="$new";
+    newSubjectField.hidden=!adding;
+    newSubjectName.required=adding;
+    if (adding) newSubjectName.focus();
+    refresh();
+  });
+  newSubjectName.addEventListener("input",refresh);
 
   function refresh() {
     checked=null;
@@ -71,8 +86,13 @@ export function openSubmission({openModal,closeModal}) {
       if (!changedTitle) titleInput.value=quiz.quiz.title.trim().slice(0,160);
       const quizTitle=titleInput.value.trim();
       if (!quizTitle || /[\p{Cc}\p{Cf}]/u.test(quizTitle)) throw new Error("Tên đề không hợp lệ.");
-      const meta=submissionFields({subjectName:subjectPicker.selectedOptions[0].textContent,subjectCode:"",contributor:contributor.value});
-      checked={quizJson:quiz.json,quizTitle,...meta,...(subjectPicker.value ? {suggestedSubject:subjectPicker.value} : {})};
+      const option=subjectPicker.selectedOptions[0];
+      const subjectName=option.value==="$new" ? newSubjectName.value : option.textContent;
+      if (option.value==="$new" && !subjectName.trim()) throw new Error("Hãy nhập tên môn mới.");
+      const meta=submissionFields({subjectName,subjectCode:"",contributor:contributor.value});
+      checked={quizJson:quiz.json,quizTitle,...meta};
+      if (option.value==="$new" || option.dataset.proposed) checked.newSubject=true;
+      else if (option.value) checked.suggestedSubject=option.value;
       status.textContent=quiz.quiz.questions.length.toLocaleString("vi-VN") + " câu hợp lệ, có thể gửi.";
     } catch (error) {
       status.textContent=error.message;

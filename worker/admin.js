@@ -6,7 +6,7 @@ import { QUIZ_FILE, publishedQuizzes, openReports, closeReport } from "./reports
 const settingsPath = "quiz-library.json";
 const subjectId = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const submissionBranch = /^quiz-submission\/([a-z0-9][a-z0-9-]{0,39}-[a-f0-9]{16})$/;
-const adminBranch = /^quiz-admin\/[a-f0-9-]{36}$/;
+const adminBranch = /^quiz-admin(?:-auto)?\/[a-f0-9-]{36}$/;
 const sha = /^[a-f0-9]{40}$/;
 const maxSettingsBytes = 700_000;
 const encoder = new TextEncoder();
@@ -198,11 +198,12 @@ async function propose(github, env, form, user) {
   if (next !== original) paths.push(baseEntry(settingsPath,next));
   if (!paths.length) throw new AdminError(422,"Không có thay đổi để tạo PR.");
   const commit = await commitTree(github,version.tree,paths,[version.main],title + ` (${user.login})`);
-  const branch = "quiz-admin/" + crypto.randomUUID();
+  const autoPublish = user.role === "admin";
+  const branch = (autoPublish ? "quiz-admin-auto/" : "quiz-admin/") + crypto.randomUUID();
   await github("/git/refs","POST",{ref:"refs/heads/" + branch,sha:commit});
   try {
-    const pull = await github("/pulls","POST",{title,head:branch,base:"main",body:`Thay đổi do quản trị viên ${user.login} đề xuất. Duyệt và merge thủ công sau khi kiểm định.`});
-    return prResult(env.GITHUB_REPOSITORY,pull.number);
+    const pull = await github("/pulls","POST",{title,head:branch,base:"main",body:`Thay đổi do ${user.login} đề xuất từ trang quản trị kho đề.`});
+    return {...prResult(env.GITHUB_REPOSITORY,pull.number),autoPublish};
   } catch (error) {
     if (error instanceof GitHubError && [400,401,403,404,422].includes(error.status)) {
       await github("/git/refs/heads/" + branch,"DELETE").catch(() => {});
@@ -246,6 +247,14 @@ export async function handleAdmin(request, env, limitedJson) {
       }))});
     }
     if (request.method === "GET" && path === "/admin/api/pending") return json(200,await pending(github,env.GITHUB_REPOSITORY,url));
+    const change = /^\/admin\/api\/changes\/([1-9][0-9]{0,11})$/.exec(path);
+    if (request.method === "GET" && change) {
+      const pull = await github(`/pulls/${change[1]}`);
+      if (!sameRepository(pull,env.GITHUB_REPOSITORY) || !adminBranch.test(pull.head.ref)) {
+        throw new AdminError(404,"Không tìm thấy thay đổi quản trị.");
+      }
+      return json(200,{status:pull.merged === true ? "merged" : pull.state});
+    }
     if (request.method === "GET" && path === "/admin/api/reports") return json(200,await openReports(env));
     if (request.method === "POST" && ["/admin/api/propose","/admin/api/report-close","/admin/api/upload"].includes(path)) {
       if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get("Content-Type") || "")) {

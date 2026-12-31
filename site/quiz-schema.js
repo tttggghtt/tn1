@@ -48,10 +48,11 @@ export function parseQuiz(raw) {
   catch { fail("JSON không hợp lệ. Kiểm tra dấu ngoặc và dấu phẩy."); }
   if (!object(quiz) || !text(quiz.title) || !Array.isArray(quiz.questions) ||
       !quiz.questions.length || quiz.questions.length > MAX_QUESTIONS ||
-      Object.keys(quiz).some(k => !["title","questions","assets","subject","credit"].includes(k))) {
+      Object.keys(quiz).some(k => !["title","questions","assets","subject","subjectTitle","credit"].includes(k))) {
     fail("Cần title và questions chứa từ 1 đến 3.000 câu. assets là trường tùy chọn.");
   }
   if (own(quiz,"subject") && (typeof quiz.subject !== "string" || !SUBJECT_ID.test(quiz.subject))) fail("Mã môn trong đề không hợp lệ.");
+  if (own(quiz,"subjectTitle") && (!text(quiz.subjectTitle) || quiz.subjectTitle.length > 100 || /[\p{Cc}\p{Cf}\p{Cs}]/u.test(quiz.subjectTitle))) fail("Tên môn trong đề không hợp lệ.");
   if (own(quiz,"credit") && (!text(quiz.credit) || quiz.credit.length > 80 || /[\p{Cc}\p{Cf}]/u.test(quiz.credit))) fail("Credit trong đề không hợp lệ.");
   const assets = own(quiz,"assets") ? quiz.assets : {};
   if (!object(assets)) fail("assets phải là một đối tượng.");

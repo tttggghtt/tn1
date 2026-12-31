@@ -41,7 +41,7 @@ Nhập PAT tại lời nhắc của Wrangler. Lưu **GITHUB_TOKEN** dưới dạ
 1. Bật **Allow squash merging**. Đặt ruleset cho `main` yêu cầu PR và check **Validate quiz files** thành công. Để đề tự xuất bản, ruleset áp dụng cho PR đó cần cho phép merge sau khi check qua mà không cần lượt duyệt thủ công. Giữ tài khoản Worker và tài khoản xuất bản ngoài danh sách bypass. [GitHub rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets)
 2. Trong GitHub **Actions → Variables**, đặt `SUBMISSION_BOT_ID` bằng ID số của tài khoản sở hữu **GITHUB_TOKEN** của Worker. Lấy ID từ trường `id` tại `https://api.github.com/users/TEN_GITHUB`.
 3. Thêm secret Actions `QUIZ_PUBLISH_TOKEN` bằng một PAT fine-grained chỉ cho repo này, có **Contents: Read and write** và **Pull requests: Read**. PAT cho phép lần merge kích hoạt workflow Pages. Workflow **Publish validated quiz submission** dùng mã kiểm định từ `main`, chỉ xuất bản PR cùng repo do tài khoản gửi đề tạo và chỉ thêm đúng một JSON.
-4. Đặt biến Actions `AUTO_PUBLISH=true`. Các PR quản trị như ẩn đề, khôi phục hoặc sửa danh mục vẫn do người có quyền bấm **Merge**.
+4. Đặt biến Actions `AUTO_PUBLISH=true` cho đề góp. Đặt thêm `AUTO_PUBLISH_ADMIN=true` để thao tác của tài khoản admin trên web tự merge sau kiểm định. Dùng lại `QUIZ_PUBLISH_TOKEN` và `SUBMISSION_BOT_ID`. Đề xuất từ staff vẫn chờ merge thủ công.
 
 GitHub Pages công khai các JSON trong `quiz-bank/` và người truy cập có thể lưu chúng. Mã nộp đề chỉ kiểm soát quyền gửi. Nếu cần hạn chế tải cả kho, cần chuyển dữ liệu khỏi Pages sang API có xác thực, trả câu hỏi theo lượt và chấm điểm ở backend.
 
@@ -60,7 +60,7 @@ Trang quản trị chạy cùng origin với Worker, tại `/admin`. Web Pages c
    ~~~
 
 4. Mở `/admin` và đăng nhập GitHub. Tab **Kho đề** hỗ trợ tìm, lọc, tải đề, chuyển môn, ẩn và khôi phục đề. Mục **Quản lý môn học** hỗ trợ thêm, đổi tên, sắp xếp và xóa môn. Khi chuyển môn hoặc tải đề, chọn **Thêm môn mới** ngay trong ô môn học để đưa cả hai thay đổi vào cùng một PR.
-5. Trong **Chờ duyệt**, xem PR đang kiểm định và các yêu cầu gỡ. Người có quyền mở PR quản trị và bấm **Merge** sau khi kiểm định. Trang quản trị đọc kho từ `main`, nên hãy tải lại sau khi merge để thấy thay đổi.
+5. Trong **Chờ duyệt**, xem PR đang kiểm định và các yêu cầu gỡ. Với `AUTO_PUBLISH_ADMIN=true`, thao tác admin mới sẽ tự merge, còn các PR quản trị cũ và đề xuất từ staff cần merge thủ công. Quy tắc nhánh `main` vẫn áp dụng cho cả hai luồng.
 
 `quiz-library.json` lưu danh mục, phân môn và trạng thái ẩn. Ẩn một đề sẽ bỏ đề khỏi bản Pages kế tiếp. Bản đã tải vào trình duyệt, bản sao và lịch sử repo công khai vẫn có thể chứa đề đó. Xóa một môn sẽ đưa đề của môn đó về **Chưa phân loại**.
 
@@ -69,6 +69,16 @@ Trang quản trị chạy cùng origin với Worker, tại `/admin`. Web Pages c
 1. Tạo D1 database bằng `npx wrangler d1 create tn-quiz-reports`. Thêm binding `QUIZ_REPORTS` từ phần `[[d1_databases]]` trong `wrangler.example.toml` vào cấu hình Worker với `database_id` thực. Đặt cả `PUBLIC_SITE_URL` để Worker xác nhận đề đang xuất hiện trong kho công khai.
 2. Chạy `npx wrangler d1 migrations apply tn-quiz-reports --remote` rồi deploy Worker. Lý do yêu cầu gỡ được lưu trong D1 và chỉ hiển thị qua API quản trị.
 3. Khi cần thêm staff, đặt `STAFF_GITHUB_IDS` thành danh sách ID số GitHub được phép xem, đóng yêu cầu và đề xuất ẩn hoặc khôi phục đề. Staff có thể làm các việc đó từ trang quản trị ngay cả khi chưa có quyền ghi trong repo. Quyền merge PR quản trị vẫn theo thiết lập GitHub.
+
+## Bật bộ đếm người đang học
+
+Bộ đếm dùng chung D1 `QUIZ_REPORTS`. Nếu đã có database cho yêu cầu gỡ, dùng lại database đó. Nếu chưa có, tạo database và cấu hình binding theo mục trên.
+
+1. Thêm binding `PRESENCE_RATE_LIMIT` từ `wrangler.example.toml` vào `wrangler.toml`. Dùng `namespace_id` khác nếu mã mẫu đã được dùng cho binding khác.
+2. Áp dụng migration bằng `npx wrangler d1 migrations apply tn-quiz-reports --remote`. Thay `tn-quiz-reports` bằng tên database thực tế nếu khác.
+3. Chạy `npx wrangler deploy` để cập nhật Worker. Push hoặc merge mã frontend vào `main` để **Quiz library** xuất bản Pages. Pages sử dụng `SUBMIT_API_URL` hiện có để tìm endpoint bộ đếm.
+
+Chấm xanh và số đếm xuất hiện ở góc dưới bên trái. Trang làm bài đang hiển thị gửi tín hiệu mỗi 30 giây, và bộ đếm chỉ tính mã trình duyệt có tín hiệu trong 90 giây gần nhất. Nhiều tab cùng hồ sơ trình duyệt dùng chung một mã nếu trình duyệt cho phép lưu cục bộ. Worker chỉ lưu mã ngẫu nhiên và thời gian tín hiệu.
 
 ## Chạy thử trên máy
 

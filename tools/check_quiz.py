@@ -79,8 +79,10 @@ def check(path,expected,mode,strip):
     data=json.loads(Path(path).read_text(encoding="utf-8"),object_pairs_hook=unique,
                     parse_constant=lambda x:sys.exit("1: "+x))
     json.dumps(data,ensure_ascii=False,allow_nan=False).encode("utf-8")
-    assert isinstance(data,dict) and {"title","questions"}<=set(data)<={"title","questions","assets","subject","credit"} and text(data["title"]),2
+    assert isinstance(data,dict) and {"title","questions"}<=set(data)<={"title","questions","assets","subject","subjectTitle","credit"} and text(data["title"]),2
     assert "subject" not in data or isinstance(data["subject"],str) and re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}",data["subject"]),2
+    assert "subjectTitle" not in data or text(data["subjectTitle"]) and len(data["subjectTitle"].encode("utf-16-le"))<=200 and not any(
+        unicodedata.category(char) in {"Cc","Cf","Cs"} for char in data["subjectTitle"]),2
     assert "credit" not in data or text(data["credit"]) and len(data["credit"].encode("utf-16-le"))<=160 and not any(
         unicodedata.category(char) in {"Cc","Cf"} for char in data["credit"]),2
     rows=data["questions"]; assets=data.get("assets",{})
