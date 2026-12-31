@@ -25,6 +25,14 @@ namespace_id = "2105"
 limit = 3
 period = 60
 
+[[ratelimits]]
+name = "PRESENCE_RATE_LIMIT"
+namespace_id = "2106"
+
+[ratelimits.simple]
+limit = 120
+period = 60
+
 # [[d1_databases]]
 # binding = "QUIZ_REPORTS"
 # database_name = "tn-quiz-reports"

@@ -5,7 +5,7 @@ export async function publishedQuizzes(env) {
   try {
     const site = new URL(env.PUBLIC_SITE_URL);
     if (site.protocol !== "https:" || !site.pathname.endsWith("/")) return null;
-    const response = await fetch(new URL("quiz-bank/catalog.json",site),{redirect:"error",signal:AbortSignal.timeout(5000)});
+    const response = await fetch(new URL("quiz-bank/catalog.json",site),{redirect:"manual",signal:AbortSignal.timeout(5000)});
     if (!response.ok) return null;
     const {quizzes} = await response.json();
     return Array.isArray(quizzes) ? quizzes : null;

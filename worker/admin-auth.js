@@ -5,6 +5,15 @@ const oauthCookie = "__Host-quiz-oauth";
 const sessionSeconds = 3600;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
+const oauthErrors = new Set([
+  "access_denied", "bad_verification_code", "incorrect_client_credentials", "incorrect_code_verifier",
+  "redirect_uri_mismatch", "unverified_user_email"
+]);
+
+function safeOAuthError(value) {
+  if (typeof value !== "string" || !value) return undefined;
+  return oauthErrors.has(value) ? value : "unknown_oauth_error";
+}
 
 export class AdminError extends Error {
   constructor(status, message) {
@@ -107,31 +116,61 @@ export async function beginLogin(request, env) {
 }
 
 export async function finishLogin(request, env, github) {
+  let stage = "callback";
+  let reason, oauthError, tokenStatus;
   try {
     const {searchParams} = new URL(request.url);
     const code = searchParams.get("code");
     const pending = cookie(request,oauthCookie);
-    if (!code || !/^[a-zA-Z0-9_-]{43}\.[a-zA-Z0-9_-]{43}$/.test(pending || "")) {
+    if (!code) {
+      reason = "missing_code";
+      oauthError = safeOAuthError(searchParams.get("error"));
+      throw new AdminError(401,"Phiên đăng nhập không hợp lệ.");
+    }
+    if (!/^[a-zA-Z0-9_-]{43}\.[a-zA-Z0-9_-]{43}$/.test(pending || "")) {
+      reason = pending ? "invalid_cookie" : "missing_cookie";
       throw new AdminError(401,"Phiên đăng nhập không hợp lệ.");
     }
     const [state, verifier] = pending.split(".");
-    if (state !== searchParams.get("state")) throw new AdminError(401,"Phiên đăng nhập không hợp lệ.");
+    if (state !== searchParams.get("state")) {
+      reason = "state_mismatch";
+      throw new AdminError(401,"Phiên đăng nhập không hợp lệ.");
+    }
+    stage = "token_exchange";
     const response = await fetch("https://github.com/login/oauth/access_token",{
-      method:"POST", headers:{Accept:"application/json"}, redirect:"error", signal:AbortSignal.timeout(12000),
+      method:"POST", headers:{Accept:"application/json"}, redirect:"manual", signal:AbortSignal.timeout(12000),
       body:new URLSearchParams({client_id:env.GITHUB_OAUTH_CLIENT_ID, client_secret:env.GITHUB_OAUTH_CLIENT_SECRET,
         code, redirect_uri:env.ADMIN_ORIGIN + "/admin/callback", code_verifier:verifier})
     });
-    const token = response.ok ? (await response.json()).access_token : null;
-    if (typeof token !== "string" || !token) throw new AdminError(401,"GitHub chưa xác nhận đăng nhập.");
+    const payload = await response.json().catch(() => null);
+    const token = payload?.access_token;
+    if (!response.ok || typeof token !== "string" || !token) {
+      tokenStatus = response.status;
+      oauthError = safeOAuthError(payload?.error);
+      reason = !response.ok ? "http_error" : payload === null ? "invalid_response" : "missing_token";
+      throw new AdminError(401,"GitHub chưa xác nhận đăng nhập.");
+    }
+    stage = "github_user";
     const identity = await gitHubClient(null,token)("/user");
+    stage = "permissions";
     const {login,id} = await requirePermission(identity,env,github);
+    stage = "session";
     const data = base64url(encoder.encode(JSON.stringify({login,id,exp:Date.now() + sessionSeconds*1000})));
     const signature = base64url(await crypto.subtle.sign("HMAC",await sessionKey(env),encoder.encode(data)));
     const result = redirect("/admin",setCookie(oauthCookie,"",0));
     result.headers.append("Set-Cookie",setCookie(sessionCookie,data + "." + signature,sessionSeconds));
     return result;
   } catch (error) {
-    return redirect("/admin?login=" + (error instanceof AdminError && error.status === 403 ? "denied" : "retry"),setCookie(oauthCookie,"",0));
+    const denied = error instanceof AdminError && error.status === 403;
+    const httpStatus = error instanceof GitHubError ? error.status : tokenStatus;
+    // OAuth responses and exception messages can contain credentials or callback parameters.
+    console.error("GitHub OAuth callback failed", {
+      stage, reason: reason ?? (denied ? "permission_denied" : undefined),
+      status: error instanceof AdminError ? error.status : undefined, httpStatus, oauthError,
+      errorType: error instanceof GitHubError ? "GitHubError" : error instanceof AdminError ? "AdminError" :
+        error instanceof Error ? error.name : "UnknownError"
+    });
+    return redirect("/admin?login=" + (denied ? "denied" : "retry"),setCookie(oauthCookie,"",0));
   }
 }
 

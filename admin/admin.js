@@ -18,7 +18,7 @@ function message(text, pull) {
   link.hidden = !pull;
   if (pull) {
     link.href = pull.url;
-    link.textContent = `Mở PR #${pull.number} để duyệt và merge`;
+    link.textContent = `Xem PR #${pull.number}`;
   }
 }
 
@@ -168,7 +168,7 @@ async function loadReports() {
       await api("report-close",{id:report.id});
       await loadReports();
     }))];
-    if (deck && !deck.hidden) actions.unshift(button("Tạo PR ẩn đề",() => edit({
+    if (deck && !deck.hidden) actions.unshift(button(role === "admin" ? "Ẩn đề" : "Đề xuất ẩn đề",() => edit({
       title:"Ẩn bộ đề",note:`${deck.title} · ${report.reason}`,
       submit:() => propose({action:"hide",file:report.file})
     })));
@@ -262,7 +262,8 @@ form.addEventListener("submit",async event => {
   try {
     const pull = await perform();
     editor.close();
-    message(`PR #${pull.number} đang chờ merge.`,pull);
+    message(pull.autoPublish ? `PR #${pull.number} đang kiểm định.` : `PR #${pull.number} chờ admin merge.`,pull);
+    if (pull.autoPublish) followChange(pull);
     if (activeTab === 1) await loadPending(pendingPage);
   } catch (error) {
     if (!editor.open || error.status === 401 || error.status === 403) {
@@ -277,6 +278,31 @@ form.addEventListener("submit",async event => {
     $("cancel").disabled = false;
   }
 });
+
+async function followChange(pull) {
+  const resultLink = $("result-link");
+  for (let attempt = 0; attempt < 20; attempt++) {
+    await new Promise(resolve => setTimeout(resolve,8000));
+    if (resultLink.hidden || resultLink.href !== pull.url) return;
+    try {
+      const {status} = await api(`changes/${pull.number}`);
+      if (resultLink.hidden || resultLink.href !== pull.url) return;
+      if (status === "merged") {
+        message(`Đã merge PR #${pull.number}. Pages đang cập nhật kho công khai.`,pull);
+        await loadLibrary();
+        if (activeTab === 1) await loadPending(pendingPage);
+        return;
+      }
+      if (status === "closed") {
+        message(`PR #${pull.number} đã đóng.`,pull);
+        return;
+      }
+    } catch {
+      return;
+    }
+  }
+  if (!resultLink.hidden && resultLink.href === pull.url) message(`PR #${pull.number} vẫn đang mở.`,pull);
+}
 editor.addEventListener("cancel",event => { if ($("save").disabled) event.preventDefault(); });
 $("cancel").onclick = () => editor.close();
 $("add-subject").onclick = () => edit({title:"Thêm môn",name:"",submit:() => propose({action:"subject-add",title:form.elements.title.value})});
@@ -314,6 +340,7 @@ try {
   $("upload").hidden = role !== "admin";
   $("add-subject").hidden = role !== "admin";
   $("subjects").hidden = role !== "admin";
+  $("save").textContent = role === "admin" ? "Lưu thay đổi" : "Tạo PR";
   await loadLibrary();
   $("workspace").hidden = false;
   message("");

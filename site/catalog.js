@@ -29,10 +29,9 @@ const SharedQuizCatalog = (() => {
     return manifest;
   }
 
-  async function open({openModal, closeModal, ingest, selectedSubject = "$all"}) {
+  async function open({openModal, closeModal, ingest, expandedSubject = null}) {
     openModal('<div class="shared-catalog"><header class="shared-header"><h2 id="sharedTitle">Kho đề chung</h2>' +
       '<button type="button" class="btn shared-close" id="sharedClose" aria-label="Đóng kho đề"><span aria-hidden="true">×</span></button></header>' +
-      '<label class="shared-filter" id="sharedFilter" hidden><span>Môn học</span><select id="sharedSubject"></select></label>' +
       '<div class="shared-list" id="sharedList" aria-busy="true"></div>' +
       '<p class="hint shared-status" id="sharedStatus" role="status">Đang tải danh sách…</p></div>');
     const list = document.querySelector("#sharedList");
@@ -45,13 +44,7 @@ const SharedQuizCatalog = (() => {
         getManifest(true), import("./submit-config.js").catch(() => ({}))
       ]);
       if (!list.isConnected) return;
-      const picker = document.querySelector("#sharedSubject");
       const ids = new Set(subjects.map(item => item.id));
-      picker.add(new Option("Tất cả các môn","$all"));
-      for (const item of subjects) picker.add(new Option(item.title,item.id));
-      picker.add(new Option("Chưa phân loại",""));
-      if (ids.has(selectedSubject) || selectedSubject === "") picker.value = selectedSubject;
-      document.querySelector("#sharedFilter").hidden = !subjects.length;
       const entries = new Map([...ids, ""].map(id => [id,[]]));
       for (const item of quizzes) {
         const entry = document.createElement("li");
@@ -103,41 +96,39 @@ const SharedQuizCatalog = (() => {
           report.textContent = "Yêu cầu gỡ";
           report.setAttribute("aria-label","Yêu cầu gỡ " + item.title);
           report.onclick = () => {
-            const selectedSubject = picker.value;
-            reportQuiz(item,SUBMIT_API_URL,openModal,() => open({openModal,closeModal,ingest,selectedSubject}));
+            const expandedSubject = ids.has(item.subject) ? item.subject : "";
+            reportQuiz(item,SUBMIT_API_URL,openModal,() => open({openModal,closeModal,ingest,expandedSubject}));
           };
           entry.append(report);
         }
         const subject = ids.has(item.subject) ? item.subject : "";
         entries.get(subject).push(entry);
       }
-      function render() {
-        const selection = picker.value;
-        const groups = [...subjects,{id:"",title:"Chưa phân loại"}];
-        const output = [];
-        for (const group of groups) {
-          if (selection !== "$all" && selection !== group.id) continue;
-          const decks = entries.get(group.id);
-          if (!decks.length) continue;
-          const section = document.createElement("section");
-          section.className = "shared-group";
-          if (subjects.length) {
-            const heading = document.createElement("h3");
-            heading.textContent = group.title;
-            section.append(heading);
-          }
-          const rows = document.createElement("ul");
-          rows.className = "shared-decks";
-          rows.append(...decks);
-          section.append(rows);
-          output.push(section);
-        }
-        list.replaceChildren(...output);
-        list.scrollTop = 0;
-        status.textContent = output.length ? "" : "Chưa có đề trong mục này.";
+      const groups = [...subjects,{id:"",title:"Chưa phân loại"}];
+      const output = [];
+      for (const group of groups) {
+        const decks = entries.get(group.id);
+        if (!decks.length) continue;
+        const section = document.createElement("details");
+        section.className = "shared-group";
+        section.setAttribute("name","shared-subjects");
+        section.open = expandedSubject === group.id;
+        const heading = document.createElement("summary");
+        const title = document.createElement("span");
+        title.textContent = group.title;
+        const count = document.createElement("small");
+        count.textContent = decks.length.toLocaleString("vi-VN") + " file";
+        heading.append(title,count);
+        section.append(heading);
+        const rows = document.createElement("ul");
+        rows.className = "shared-decks";
+        rows.append(...decks);
+        section.append(rows);
+        output.push(section);
       }
-      picker.addEventListener("change",render);
-      render();
+      list.replaceChildren(...output);
+      list.scrollTop = 0;
+      status.textContent = output.length ? "" : "Kho chung chưa có đề.";
     } catch (error) {
       if (list.isConnected) status.textContent = error.message;
     } finally {
