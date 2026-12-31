@@ -31,12 +31,29 @@ const SharedQuizCatalog = (() => {
 
   async function open({openModal, closeModal, ingest, expandedSubject = null}) {
     openModal('<div class="shared-catalog"><header class="shared-header"><h2 id="sharedTitle">Kho đề chung</h2>' +
-      '<button type="button" class="btn shared-close" id="sharedClose" aria-label="Đóng kho đề"><span aria-hidden="true">×</span></button></header>' +
+      '<div class="shared-header-actions"><button type="button" class="btn primary" id="sharedContribute">Góp đề</button>' +
+      '<button type="button" class="btn shared-close" id="sharedClose" aria-label="Đóng kho đề"><span aria-hidden="true">×</span></button></div></header>' +
       '<div class="shared-list" id="sharedList" aria-busy="true"></div>' +
       '<p class="hint shared-status" id="sharedStatus" role="status">Đang tải danh sách…</p></div>');
     const list = document.querySelector("#sharedList");
     const status = document.querySelector("#sharedStatus");
-    document.querySelector("#sharedClose").onclick = closeModal;
+    const close = document.querySelector("#sharedClose");
+    close.onclick = closeModal;
+    close.focus();
+    const contribute = document.querySelector("#sharedContribute");
+    contribute.onclick = async () => {
+      contribute.disabled = true;
+      try {
+        const {openSubmission} = await import("./submission.js");
+        if (!contribute.isConnected) return;
+        const subject = list.querySelector("details[open]")?.dataset.subject ?? null;
+        openSubmission({openModal,closeModal,back:() => open({openModal,closeModal,ingest,expandedSubject:subject})});
+      } catch {
+        if (!contribute.isConnected) return;
+        contribute.disabled = false;
+        status.textContent = "Chưa mở được biểu mẫu góp đề. Hãy thử lại.";
+      }
+    };
     const dialog = list.closest('[role="dialog"]');
     dialog?.setAttribute("aria-labelledby","sharedTitle");
     dialog?.parentElement.classList.add("catalog-layer");
@@ -136,6 +153,7 @@ const SharedQuizCatalog = (() => {
         if (!decks.length) continue;
         const section = document.createElement("details");
         section.className = "shared-group";
+        section.dataset.subject = group.id;
         section.setAttribute("name","shared-subjects");
         section.open = expandedSubject === group.id;
         const heading = document.createElement("summary");

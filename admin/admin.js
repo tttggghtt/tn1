@@ -73,11 +73,12 @@ function row(title, description, actions, badge) {
   const strong = document.createElement("strong");
   strong.textContent = title;
   heading.append(strong);
+  let tag;
   if (badge) {
-    const tag = document.createElement("span");
+    tag = document.createElement("span");
     tag.className = "badge" + (badge.muted ? " is-hidden" : "");
     tag.textContent = badge.label;
-    heading.append(tag);
+    if (!badge.side) heading.append(tag);
   }
   if (description) {
     const small = document.createElement("small");
@@ -88,6 +89,10 @@ function row(title, description, actions, badge) {
   tools.className = "actions";
   tools.append(...actions);
   item.append(heading,tools);
+  if (badge?.side) {
+    item.classList.add("deck-status-row");
+    item.append(tag);
+  }
   return item;
 }
 
@@ -158,7 +163,7 @@ function renderDecks() {
         note:deck.title,
         submit:() => propose({action:deck.hidden ? "restore" : "hide",file:deck.file})
       }))
-    ],{label:deck.hidden ? "Đã ẩn" : "Công khai",muted:deck.hidden}),deck)));
+    ],{label:deck.hidden ? "Đã ẩn" : "Công khai",muted:deck.hidden,side:true}),deck)));
   if (!decks.length) $("deck-list").append(empty("Không có bộ đề phù hợp."));
   selectionState();
 }

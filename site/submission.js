@@ -1,11 +1,11 @@
 import { MAX_QUIZ_BYTES, MAX_QUIZ_MB, QuizSizeError, parseQuiz, submissionFields } from "./quiz-schema.js";
 import { SUBMIT_API_URL } from "./submit-config.js";
 
-export function openSubmission({openModal,closeModal}) {
+export function openSubmission({openModal,closeModal,back = closeModal}) {
   if (!SUBMIT_API_URL) {
     openModal('<h2>Nạp đề vào kho chung</h2><p>Tính năng gửi đề chưa được cấu hình.</p>' +
       '<div class="btns"><button class="btn primary" id="submitClose">Đóng</button></div>');
-    document.querySelector("#submitClose").onclick = closeModal;
+    document.querySelector("#submitClose").onclick = back;
     return;
   }
 
@@ -24,7 +24,7 @@ export function openSubmission({openModal,closeModal}) {
           <label>Mã nộp đề<input name="submissionPin" type="password" maxlength="128" pattern="[A-Za-z0-9_\\-]{6,128}" placeholder="Nếu nhóm yêu cầu"></label>
         </div>
         <div class="quiz-submit-source">
-          <span id="quizFileLabel">File JSON</span>
+          <div class="quiz-format"><span id="quizFileLabel">File JSON</span><a href="./quiz-mau.json" download>Tải JSON mẫu</a></div>
           <input class="quiz-submit-file" id="quizFile" type="file" name="quizFile" accept=".json,application/json" aria-labelledby="quizFileLabel" aria-describedby="quizFileName">
           <label class="quiz-submit-picker" for="quizFile"><span>Chọn tệp</span><span id="quizFileName">Chưa chọn tệp</span></label>
         </div>
@@ -32,6 +32,10 @@ export function openSubmission({openModal,closeModal}) {
           <summary id="quizPasteLabel">Hoặc dán JSON</summary>
           <textarea name="quizJson" id="quizJson" rows="5" spellcheck="false" aria-labelledby="quizPasteLabel"></textarea>
         </details>
+        <div class="quiz-format quiz-downloads">
+          <a href="./tn.md" download>Hướng dẫn tạo đề (.md)</a>
+          <a href="./check_quiz.py" download>Kiểm tra JSON (.py)</a>
+        </div>
         <p class="hint">Tối đa ${MAX_QUIZ_MB} MB. Tên đề và credit sẽ công khai khi đề qua kiểm định.</p>
       </div>
       <footer class="quiz-submit-footer">
@@ -57,7 +61,8 @@ export function openSubmission({openModal,closeModal}) {
   let checked=null, loading=false, sending=false, sent=false, selection=0;
   let changedTitle=false;
   const close=document.querySelector("#submitClose");
-  close.onclick=closeModal;
+  close.onclick=back;
+  if (back !== closeModal) close.setAttribute("aria-label","Quay lại kho đề");
   form.closest('[role="dialog"]')?.setAttribute("aria-labelledby","submitHeading");
   close.focus();
   SharedQuizCatalog.getManifest().then(({subjects})=>{
@@ -78,11 +83,18 @@ export function openSubmission({openModal,closeModal}) {
   });
   newSubjectName.addEventListener("input",refresh);
 
+  let parsed;
+  let parseError;
   function refresh() {
     checked=null;
     if (loading || sending || sent) { send.disabled=true; return; }
     try {
-      const quiz=parseQuiz(jsonInput.value);
+      if (!parsed && !parseError) {
+        try { parsed=parseQuiz(jsonInput.value); }
+        catch (error) { parseError=error; }
+      }
+      if (parseError) throw parseError;
+      const quiz=parsed;
       if (!changedTitle) titleInput.value=quiz.quiz.title.trim().slice(0,160);
       const quizTitle=titleInput.value.trim();
       if (!quizTitle || /[\p{Cc}\p{Cf}]/u.test(quizTitle)) throw new Error("Tên đề không hợp lệ.");
@@ -104,6 +116,7 @@ export function openSubmission({openModal,closeModal}) {
   contributor.addEventListener("input",refresh);
   jsonInput.addEventListener("input",()=>{
     ++selection;
+    parsed=parseError=null;
     loading=false;
     fileInput.value="";
     fileName.textContent="Chưa chọn tệp";
@@ -115,6 +128,7 @@ export function openSubmission({openModal,closeModal}) {
     fileName.textContent=file.name;
     const current=++selection;
     jsonInput.value="";
+    parsed=parseError=null;
     checked=null;
     send.disabled=true;
     loading=true;

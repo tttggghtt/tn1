@@ -1,0 +1,83 @@
+{
+  "title": "KMA · Vi xử lý và biểu diễn dữ liệu",
+  "assets": {
+    "reg8": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzODQiIGhlaWdodD0iNjIiIHZpZXdCb3g9IjAgMCAzODQgNjIiPjxyZWN0IHdpZHRoPSIzODQiIGhlaWdodD0iNjIiIGZpbGw9IiNmZmYiLz48cmVjdCB4PSI4IiB5PSI3IiB3aWR0aD0iNDYiIGhlaWdodD0iNDgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzIyMiIvPjx0ZXh0IHg9IjMxIiB5PSIzOSIgZm9udC1zaXplPSIyNCIgdGV4dC1hbmNob3I9Im1pZGRsZSI+MTwvdGV4dD48cmVjdCB4PSI1NCIgeT0iNyIgd2lkdGg9IjQ2IiBoZWlnaHQ9IjQ4IiBmaWxsPSJub25lIiBzdHJva2U9IiMyMjIiLz48dGV4dCB4PSI3NyIgeT0iMzkiIGZvbnQtc2l6ZT0iMjQiIHRleHQtYW5jaG9yPSJtaWRkbGUiPjE8L3RleHQ+PHJlY3QgeD0iMTAwIiB5PSI3IiB3aWR0aD0iNDYiIGhlaWdodD0iNDgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzIyMiIvPjx0ZXh0IHg9IjEyMyIgeT0iMzkiIGZvbnQtc2l6ZT0iMjQiIHRleHQtYW5jaG9yPSJtaWRkbGUiPjE8L3RleHQ+PHJlY3QgeD0iMTQ2IiB5PSI3IiB3aWR0aD0iNDYiIGhlaWdodD0iNDgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzIyMiIvPjx0ZXh0IHg9IjE2OSIgeT0iMzkiIGZvbnQtc2l6ZT0iMjQiIHRleHQtYW5jaG9yPSJtaWRkbGUiPjE8L3RleHQ+PHJlY3QgeD0iMTkyIiB5PSI3IiB3aWR0aD0iNDYiIGhlaWdodD0iNDgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzIyMiIvPjx0ZXh0IHg9IjIxNSIgeT0iMzkiIGZvbnQtc2l6ZT0iMjQiIHRleHQtYW5jaG9yPSJtaWRkbGUiPjE8L3RleHQ+PHJlY3QgeD0iMjM4IiB5PSI3IiB3aWR0aD0iNDYiIGhlaWdodD0iNDgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzIyMiIvPjx0ZXh0IHg9IjI2MSIgeT0iMzkiIGZvbnQtc2l6ZT0iMjQiIHRleHQtYW5jaG9yPSJtaWRkbGUiPjA8L3RleHQ+PHJlY3QgeD0iMjg0IiB5PSI3IiB3aWR0aD0iNDYiIGhlaWdodD0iNDgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzIyMiIvPjx0ZXh0IHg9IjMwNyIgeT0iMzkiIGZvbnQtc2l6ZT0iMjQiIHRleHQtYW5jaG9yPSJtaWRkbGUiPjA8L3RleHQ+PHJlY3QgeD0iMzMwIiB5PSI3IiB3aWR0aD0iNDYiIGhlaWdodD0iNDgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzIyMiIvPjx0ZXh0IHg9IjM1MyIgeT0iMzkiIGZvbnQtc2l6ZT0iMjQiIHRleHQtYW5jaG9yPSJtaWRkbGUiPjA8L3RleHQ+PC9zdmc+"
+  },
+  "questions": [
+    {
+      "kind": "single",
+      "group": "Vi xử lý 8051",
+      "source": "Bộ mẫu KMA · Câu 1",
+      "question": "Thanh ghi A ban đầu như hình (bit cao ở trái). Sau lệnh sau, **A và CY** bằng bao nhiêu?",
+      "blocks": [
+        {
+          "k": "img",
+          "v": "@asset:reg8"
+        },
+        {
+          "k": "code",
+          "lang": "asm",
+          "v": "ADD A, #10H"
+        }
+      ],
+      "level": 2,
+      "answers": [
+        "A: 08H, CY: 0",
+        "A: 08H, CY: 1",
+        "A: F8H, CY: 1",
+        "A: 18H, CY: 0"
+      ],
+      "correct": 1,
+      "hint": "Tách phần 8 bit thấp khỏi bit nhớ ra ngoài.",
+      "reason": "`F8H + 10H = 108H`. A giữ 08H, bit thứ chín làm CY bằng 1. Bỏ bit nhớ sẽ cho sai CY."
+    },
+    {
+      "kind": "multiple",
+      "group": "Biểu diễn dữ liệu",
+      "source": "Bộ mẫu KMA · Câu 2",
+      "question": "Xét cùng hình thanh ghi, chọn mọi nhận định đúng. Phương án cuối tham chiếu nhãn của đề gốc.",
+      "blocks": [
+        {
+          "k": "img",
+          "v": "@asset:reg8"
+        },
+        {
+          "k": "table",
+          "v": "| Dạng | Độ dài |\n|---|---|\n| Một byte | 8 bit |"
+        }
+      ],
+      "level": 2,
+      "lockOrder": true,
+      "answers": [
+        "Có năm bit 1.",
+        "Giá trị không dấu bằng 248.",
+        "Giá trị bù hai bằng 8.",
+        "Cả A và B đều sai."
+      ],
+      "correct": [
+        0,
+        1
+      ],
+      "reason": "Có 5 bit 1 và $128+64+32+16+8=248$. Bù hai 8 bit cho $248-256=-8$."
+    },
+    {
+      "kind": "fill",
+      "group": "Python và Base64",
+      "source": "Bộ mẫu KMA · Câu 3",
+      "question": "Chương trình xử lý tệp `C:\\KMA\\de.bin`. Điền **tên hàm** còn thiếu sau `base64.` để mã hóa byte theo Base64 chuẩn, dùng API b64 của Python.",
+      "blocks": [
+        {
+          "k": "code",
+          "lang": "python",
+          "v": "import base64\n# TODO: điền tên hàm\nout = base64.____(data)"
+        }
+      ],
+      "level": 1,
+      "answers": [
+        "b64encode"
+      ],
+      "caseSensitive": true,
+      "reason": "`b64encode` mã hóa dữ liệu byte. `b64decode` thực hiện chiều ngược lại."
+    }
+  ]
+}
