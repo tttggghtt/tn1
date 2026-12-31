@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#15141b">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>KMA · Tủ đề</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%23ffca7a'/%3E%3Cstop offset='1' stop-color='%23ff966c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%2315141b'/%3E%3Crect x='4' y='4' width='56' height='56' rx='13' fill='url(%23g)'/%3E%3Cpath d='M20 33.5l8 8 16-18' fill='none' stroke='%2315141b' stroke-width='6.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2028%2028%22%3E%3Cpath%20fill%3D%22%232866ed%22%20d%3D%22M7%206h5L6%2022H1zm8%200h5l-6%2016H9zm8%200h5l-6%2016h-5z%22/%3E%3C/svg%3E">
 <style>
 /* Nền, bề mặt và chữ */
 :root{--mono:Consolas,"Courier New",monospace;--radius:18px}
@@ -3040,10 +3040,10 @@ function showTest(){
     (S.endAt?'':'<button class="btn" id="pause">Tạm dừng</button>')+'<button class="btn" id="exp"  title="Lưu tiến độ ra file JSON"><i class="ph ph-floppy-disk"></i> Lưu file</button><button class="btn navtoggle" id="navt" aria-label="Danh sách câu"><i class="ph ph-list"></i><span>Danh sách</span></button><button class="btn primary" id="sub"><i class="ph ph-check-circle"></i> Nộp bài</button></div>';
   const header=$('#top .top-in');
   $('#sub').insertAdjacentHTML('beforebegin','<div class="study-layout-switch" role="group" aria-label="Chế độ hiển thị">'+
-    '<button type="button" class="btn" data-study-layout="normal">Đầy đủ</button>'+
+    '<button type="button" class="btn" data-study-layout="normal">Full</button>'+
     '<button type="button" class="btn" data-study-layout="focus">Focus</button>'+
     '<button type="button" class="btn" data-study-layout="zen">Zen</button></div>'+
-    '<select id="studyLayoutSelect" aria-label="Chế độ hiển thị"><option value="normal">Đầy đủ</option><option value="focus">Focus</option><option value="zen">Zen</option></select>');
+    '<select id="studyLayoutSelect" aria-label="Chế độ hiển thị"><option value="normal">Full</option><option value="focus">Focus</option><option value="zen">Zen</option></select>');
   $('#view').className='test-view';$('#view').innerHTML=
     '<div class="test"><section id="qwrap"><article class="card"><div id="questionContent"></div>'+
     '<div class="actions test-actions" role="group" aria-label="Điều hướng câu hỏi">'+
