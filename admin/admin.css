@@ -110,3 +110,11 @@ form { display: grid; gap: 14px }
   :root { color-scheme: dark; --page: #15141b; --panel: #1e1d27; --surface: #262431; --line: #393647; --text: #f3eff7; --muted: #c1bbce; --focus: #ffc685; --danger: #ff9ca7; --green: #a4e5ba; --green-bg: #263c32; --rail: #191720; --shadow: none }
 }
 @media (prefers-reduced-motion: reduce) { button,.button { transition: none } }
+
+.row.deck-status-row { grid-template-columns: auto minmax(0,1fr) auto 72px }
+.deck-status-row > .badge { justify-self: end; margin-left: 0; text-align: center }
+@media (max-width: 540px) {
+  .row.deck-status-row { grid-template-columns: auto minmax(0,1fr) 66px }
+  .row.deck-status-row > .badge { grid-column: 3; grid-row: 1 }
+  .row.deck-status-row > .actions { grid-column: 2/-1; grid-row: 2 }
+}
