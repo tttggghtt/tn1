@@ -8,86 +8,105 @@
   <script type="module" src="/admin/admin.js"></script>
 </head>
 <body>
-  <main>
-    <header class="top">
-      <h1>Quản lý kho đề</h1>
-      <div class="actions" id="account" hidden>
-        <span id="login-name"></span>
-        <button id="logout" type="button">Đăng xuất</button>
-      </div>
-    </header>
-
-    <section class="panel" id="login" hidden>
-      <p>Đăng nhập bằng tài khoản GitHub được cấp quyền quản lý kho đề.</p>
-      <a class="button primary" href="/admin/login">Đăng nhập GitHub</a>
-    </section>
-    <div class="status" aria-live="polite"><span id="status">Đang kiểm tra đăng nhập…</span> <a id="result-link" hidden target="_blank" rel="noopener noreferrer"></a></div>
-
-    <div id="workspace" hidden>
-      <nav class="tabs" role="tablist" aria-label="Quản lý kho đề">
-        <button type="button" id="library-tab" role="tab" aria-controls="library" aria-selected="true">Kho đề</button>
-        <button type="button" id="pending-tab" role="tab" aria-controls="pending" aria-selected="false" tabindex="-1">Chờ duyệt</button>
-        <button type="button" id="trash-tab" role="tab" aria-controls="trash" aria-selected="false" tabindex="-1">Thùng rác</button>
-        <button type="button" id="activity-tab" role="tab" aria-controls="activity" aria-selected="false" tabindex="-1">Nhật ký</button>
+  <div class="admin-shell">
+    <aside class="rail">
+      <a class="brand" href="/admin"><span class="brand-mark" aria-hidden="true">✓</span><span>Tủ đề KMA<small>Quản trị</small></span></a>
+      <nav class="tabs" hidden role="tablist" aria-label="Quản lý kho đề">
+        <button type="button" id="library-tab" role="tab" aria-controls="library" aria-selected="true"><span class="nav-icon" aria-hidden="true">▤</span>Kho đề</button>
+        <button type="button" id="pending-tab" role="tab" aria-controls="pending" aria-selected="false" tabindex="-1"><span class="nav-icon" aria-hidden="true">◷</span>Chờ duyệt</button>
+        <button type="button" id="trash-tab" role="tab" aria-controls="trash" aria-selected="false" tabindex="-1"><span class="nav-icon" aria-hidden="true">▱</span>Thùng rác</button>
+        <button type="button" id="activity-tab" role="tab" aria-controls="activity" aria-selected="false" tabindex="-1"><span class="nav-icon" aria-hidden="true">≡</span>Nhật ký</button>
       </nav>
+      <a class="public-link" href="https://tttggghtt.github.io/tn1/">Mở web học <span aria-hidden="true">↗</span></a>
+    </aside>
+    <main>
+      <header class="top">
+        <h1 id="page-title">Quản lý kho đề</h1>
+        <div class="account" id="account" hidden>
+          <span id="account-mark" aria-hidden="true"></span>
+          <div class="account-name"><strong id="login-name"></strong><small id="account-role"></small></div>
+          <button id="logout" type="button">Đăng xuất</button>
+        </div>
+      </header>
+      <div class="status" id="notice" role="status"><span id="status">Đang kiểm tra đăng nhập…</span> <a id="result-link" hidden target="_blank" rel="noopener noreferrer"></a></div>
+      <section class="panel login-card" id="login" hidden>
+        <h2>Đăng nhập quản trị</h2>
+        <p>Dùng tài khoản GitHub đã được cấp quyền quản lý kho đề.</p>
+        <a class="button primary" href="/admin/login">Đăng nhập GitHub <span aria-hidden="true">↗</span></a>
+      </section>
+      <div id="workspace" hidden>
+        <section id="library" role="tabpanel" aria-labelledby="library-tab">
+          <dl class="overview" aria-label="Tổng quan kho đề">
+            <div><dt>Đang công khai</dt><dd id="count-public">0</dd></div>
+            <div><dt>Đang ẩn</dt><dd id="count-hidden">0</dd></div>
+            <div><dt>Môn học</dt><dd id="count-subjects">0</dd></div>
+          </dl>
+          <div class="panel">
+            <div class="section-head">
+              <div><h2>Danh sách bộ đề</h2><p id="deck-results"></p></div>
+              <div class="actions"><button type="button" id="refresh-library">Tải lại</button><button type="button" id="upload" class="primary">＋ Thêm bộ đề</button></div>
+            </div>
+            <div class="toolbar">
+              <label>Tìm bộ đề<input id="search" type="search" placeholder="Tên đề hoặc tên file"></label>
+              <label>Môn học<select id="subject-filter"></select></label>
+              <label>Hiển thị<select id="visibility"><option value="visible">Đang hiện</option><option value="hidden">Đã ẩn</option><option value="all">Tất cả</option></select></label>
+            </div>
+            <div class="actions bulk-tools" id="library-bulk">
+              <label class="check-label"><input type="checkbox" id="select-visible"> Chọn các đề đang lọc</label>
+              <span id="selected-count" aria-live="polite"></span>
+              <div class="actions batch-actions" id="library-batch" hidden>
+                <button type="button" id="bulk-hide">Ẩn đã chọn</button>
+                <button type="button" id="bulk-assign">Chuyển môn</button>
+                <button type="button" id="bulk-trash" class="danger">Đưa vào thùng rác</button>
+              </div>
+            </div>
+            <div id="deck-list" class="rows"></div>
+          </div>
+          <details class="panel" id="subjects">
+            <summary>Quản lý môn học</summary>
+            <div class="actions subjects-actions"><button type="button" id="add-subject">＋ Thêm môn</button></div>
+            <div id="subject-list" class="rows"></div>
+          </details>
+        </section>
 
-      <section class="panel" id="library" role="tabpanel" aria-labelledby="library-tab">
-        <div class="toolbar">
-          <label>Tìm bộ đề<input id="search" type="search" placeholder="Tên đề hoặc tên file"></label>
-          <label>Môn học<select id="subject-filter"></select></label>
-          <label>Hiển thị<select id="visibility"><option value="visible">Đang hiện</option><option value="hidden">Đã ẩn</option><option value="all">Tất cả</option></select></label>
-          <button type="button" id="upload" class="primary">Thêm bộ đề</button>
-          <button type="button" id="add-subject">Thêm môn</button>
-          <button type="button" id="refresh-library">Tải lại</button>
-        </div>
-        <div class="actions bulk-tools">
-          <label class="check-label"><input type="checkbox" id="select-visible"> Chọn các đề đang lọc</label>
-          <span id="selected-count" aria-live="polite"></span>
-          <button type="button" id="bulk-hide">Ẩn đã chọn</button>
-          <button type="button" id="bulk-assign">Chuyển môn</button>
-          <button type="button" id="bulk-trash" class="danger">Đưa vào thùng rác</button>
-        </div>
-        <div id="deck-list" class="rows"></div>
-        <details id="subjects"><summary>Quản lý môn học</summary><div id="subject-list" class="rows"></div></details>
-      </section>
-
-      <section class="panel" id="pending" role="tabpanel" aria-labelledby="pending-tab" hidden>
-        <div class="toolbar pending-tools">
-          <p>Theo dõi kiểm định đề góp và thay đổi kho. Đề xuất từ staff chờ admin duyệt.</p>
-          <button type="button" id="refresh-pending">Tải lại</button>
-        </div>
-        <h2>Yêu cầu gỡ đề</h2>
-        <div id="report-list" class="rows"></div>
-        <h2>Pull Request</h2>
-        <div id="pending-list" class="rows"></div>
-        <div class="actions pagination" id="pagination" hidden>
-          <button type="button" id="previous">Trang trước</button>
-          <span id="page"></span>
-          <button type="button" id="next">Trang sau</button>
-        </div>
-      </section>
-      <section class="panel" id="trash" role="tabpanel" aria-labelledby="trash-tab" hidden>
-        <div class="actions bulk-tools">
-          <label class="check-label"><input type="checkbox" id="select-trash"> Chọn tất cả</label>
-          <span id="trash-count" aria-live="polite"></span>
-          <button type="button" id="bulk-restore">Khôi phục đã chọn</button>
-          <button type="button" id="refresh-trash">Tải lại</button>
-        </div>
-        <div id="trash-list" class="rows"></div>
-      </section>
-      <section class="panel" id="activity" role="tabpanel" aria-labelledby="activity-tab" hidden>
-        <div class="toolbar pending-tools"><h2>Thay đổi kho đề</h2><button type="button" id="refresh-activity">Tải lại</button></div>
-        <div id="activity-list" class="rows"></div>
-        <div class="actions pagination" id="activity-pagination" hidden>
-          <button type="button" id="activity-prev">Trang trước</button>
-          <span id="activity-page"></span>
-          <button type="button" id="activity-next">Trang sau</button>
-        </div>
-        <h2 id="closed-heading">Yêu cầu gỡ đã đóng gần đây</h2>
-        <div id="closed-list" class="rows"></div>
-      </section>
-    </div>
-  </main>
+        <section class="panel" id="pending" role="tabpanel" aria-labelledby="pending-tab" hidden>
+          <div class="toolbar pending-tools">
+            <p>Theo dõi kiểm định đề góp và thay đổi kho. Đề xuất từ staff chờ admin duyệt.</p>
+            <button type="button" id="refresh-pending">Tải lại</button>
+          </div>
+          <h2 class="subheading">Yêu cầu gỡ đề</h2>
+          <div id="report-list" class="rows"></div>
+          <h2 class="subheading">Pull Request</h2>
+          <div id="pending-list" class="rows"></div>
+          <div class="actions pagination" id="pagination" hidden>
+            <button type="button" id="previous">Trang trước</button>
+            <span id="page"></span>
+            <button type="button" id="next">Trang sau</button>
+          </div>
+        </section>
+        <section class="panel" id="trash" role="tabpanel" aria-labelledby="trash-tab" hidden>
+          <div class="section-head"><p>Đề khôi phục sẽ về trạng thái ẩn hoặc hiện trước khi xóa.</p><button type="button" id="refresh-trash">Tải lại</button></div>
+          <div class="actions bulk-tools" id="trash-bulk">
+            <label class="check-label"><input type="checkbox" id="select-trash"> Chọn tất cả</label>
+            <span id="trash-count" aria-live="polite"></span>
+            <button type="button" id="bulk-restore">Khôi phục đã chọn</button>
+          </div>
+          <div id="trash-list" class="rows"></div>
+        </section>
+        <section class="panel" id="activity" role="tabpanel" aria-labelledby="activity-tab" hidden>
+          <div class="toolbar pending-tools"><h2>Thay đổi kho đề</h2><button type="button" id="refresh-activity">Tải lại</button></div>
+          <div id="activity-list" class="rows"></div>
+          <div class="actions pagination" id="activity-pagination" hidden>
+            <button type="button" id="activity-prev">Trang trước</button>
+            <span id="activity-page"></span>
+            <button type="button" id="activity-next">Trang sau</button>
+          </div>
+          <h2 id="closed-heading">Yêu cầu gỡ đã đóng gần đây</h2>
+          <div id="closed-list" class="rows"></div>
+        </section>
+      </div>
+    </main>
+  </div>
 
   <dialog id="editor" aria-labelledby="editor-title">
     <form id="edit-form">
