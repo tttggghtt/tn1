@@ -768,6 +768,8 @@ body[data-view="notes"] main{max-width:1240px;padding-top:22px}
 .theme-card .theme-name{white-space:normal;line-height:1.3;overflow-wrap:anywhere}
 .theme-strip{display:block;height:9px;border-radius:99px;background:linear-gradient(90deg,var(--sw-bg) 30%,var(--sw-card) 30% 56%,var(--sw-ac) 56%,var(--sw-end));box-shadow:inset 0 0 0 1px #80808038}
 .palette-body button:is(:hover,:focus-visible){border-color:var(--accent);box-shadow:0 2px 12px var(--accent-glow)}
+.palette-body .theme-card:is(:hover,:focus-visible){box-shadow:none}
+.palette-more{display:block;margin:10px auto 0}
 .palette-body button[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .palette-body button[aria-pressed=true]::after{content:"✓";position:absolute;right:-4px;top:-7px;display:grid;place-items:center;width:19px;height:19px;font:bold 12px/1 "Segoe UI",sans-serif;border-radius:50%;outline:2px solid var(--paper)}
 .notice:not(:empty),#resume,.resume{background:var(--accent-soft);border:1px solid var(--line);border-color:color-mix(in srgb,var(--accent) 44%,var(--line))}
@@ -833,29 +835,6 @@ body[data-view="notes"] main{max-width:1240px;padding-top:22px}
    ===================================================================== */
 
 /* Smooth theme crossfade only during switch */
-html.theme-anim,
-html.theme-anim body,
-html.theme-anim header,
-html.theme-anim main,
-html.theme-anim section,
-html.theme-anim aside,
-html.theme-anim article,
-html.theme-anim button,
-html.theme-anim input,
-html.theme-anim select,
-html.theme-anim textarea,
-html.theme-anim .md-sheet,
-html.theme-anim .dlg,
-html.theme-anim .deck,
-html.theme-anim .opt,
-html.theme-anim .find,
-html.theme-anim .modeswitch {
-  transition: background-color 300ms cubic-bezier(.22,1,.36,1),
-              color 240ms cubic-bezier(.22,1,.36,1),
-              border-color 260ms cubic-bezier(.22,1,.36,1),
-              box-shadow 300ms cubic-bezier(.22,1,.36,1) !important;
-}
-
 /* Crisp subtle ambient wash — no grid pattern */
 :root {
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -1400,6 +1379,7 @@ input:not([type=checkbox],[type=range]):focus, select:focus, textarea:focus {
   padding:0;
   overflow:hidden;
 }
+.scrim2.catalog-layer { background:#0009; -webkit-backdrop-filter:none; backdrop-filter:none; }
 :is(.shared-catalog,.quiz-submission) {
   display:flex;
   flex-direction:column;
@@ -1448,17 +1428,11 @@ input:not([type=checkbox],[type=range]):focus, select:focus, textarea:focus {
 .shared-group summary small { margin-left:auto; white-space:nowrap; }
 .shared-group .shared-decks { margin-top:7px; }
 .shared-group summary:focus-visible { outline-offset:-3px; }
-@supports (interpolate-size:allow-keywords) and selector(details::details-content) {
-  .shared-group { interpolate-size:allow-keywords; }
-  .shared-group::details-content {
-    block-size:0;
-    overflow:clip;
-    opacity:0;
-    transition:block-size 210ms var(--ease-out),opacity 160ms var(--ease-out),content-visibility 210ms allow-discrete;
-  }
-  .shared-group[open]::details-content { block-size:auto; opacity:1; }
+@keyframes sharedDecksIn {
+  from { opacity:.65; transform:translateY(-5px); }
+  to { opacity:1; transform:translateY(0); }
 }
-@media (prefers-reduced-motion:reduce){.shared-group::details-content{transition:none}}
+.shared-group[open] .shared-decks { animation:sharedDecksIn 150ms var(--ease-out) both; }
 .shared-decks { display:grid; gap:7px; margin:0; padding:0; list-style:none; }
 .shared-deck {
   display:grid;
@@ -2583,31 +2557,15 @@ function refreshMapTheme(){
   });
 }
 
-// A preview changes the rendered palette only. The saved choice can still be Auto.
-let _themeAnimT = null;
-let previewingTheme = false;
-function applyTheme(choice,preview=false){
+function applyTheme(choice){
   const root = document.documentElement;
   const id = resolvedTheme(choice);
-  const changed = root.dataset.theme !== id;
-  if(!changed && (preview || !previewingTheme)) return;
-  if(preview){
-    clearTimeout(_themeAnimT);
-    root.classList.remove('theme-anim');
-  }else if(changed && root.dataset.theme){
-    root.classList.add('theme-anim');
-    clearTimeout(_themeAnimT);
-    _themeAnimT = setTimeout(() => root.classList.remove('theme-anim'), 380);
-  }
-  if(changed){
-    applyPalette(root,themeIndex.get(id));
-    root.dataset.theme = id;
-  }
-  previewingTheme = preview;
-  if(!preview){
-    $('meta[name="theme-color"]').content = themeIndex.get(id).swBg;
-    if($('.ned-map svg')) refreshMapTheme();
-  }
+  if(root.dataset.theme === id) return;
+  const item = themeIndex.get(id);
+  applyPalette(root,item);
+  root.dataset.theme = id;
+  $('meta[name="theme-color"]').content = item.swBg;
+  if($('.ned-map svg')) refreshMapTheme();
 }
 
 function swatchStyle(item){
@@ -2652,17 +2610,19 @@ function theme(){
   $('#theme').onclick = openThemeChooser;
 }
 
-function themeSection(group,title){
-  const items = THEMES.filter(item=>item.group===group);
-  const cards = items.map(item=>`
+function themeSection(group,title,items,limit){
+  if(!items.length) return '';
+  const cards = items.slice(0,limit).map(item=>`
     <button type="button" class="theme-card" data-choice="${item.id}" style="${swatchStyle(item)}"
       aria-pressed="${PREFS.theme===item.id}">
       <span class="theme-name"><span class="swatch" aria-hidden="true"></span>${esc(item.name)}</span>
       <span class="theme-strip" aria-hidden="true"></span>
     </button>`).join('');
-  return `<section class="palette-group" aria-label="${title}">
-    <h3>${title} <span data-theme-total>(${items.length})</span></h3>
+  const remaining = items.length-limit;
+  return `<section class="palette-group" data-group="${group}" aria-label="${title}">
+    <h3>${title} <span>(${items.length})</span></h3>
     <div class="palette-grid ${group}">${cards}</div>
+    ${remaining>0?`<button class="btn palette-more" type="button" data-theme-more="${group}">Xem thêm (${remaining})</button>`:''}
   </section>`;
 }
 
@@ -2682,8 +2642,7 @@ function openThemeChooser(){
       </button>
       <label class="palette-search">Tìm giao diện<input id="paletteSearch" type="search" placeholder="Ví dụ: Nord, neon, #61afef"></label>
       <p class="hint palette-empty" id="paletteEmpty" role="status"></p>
-      ${themeSection('dark','Giao diện tối')}
-      ${themeSection('light','Giao diện sáng')}
+      <div id="paletteGroups"></div>
     </div>
   </div>`);
   const pane = $('#themeChooser');
@@ -2693,49 +2652,45 @@ function openThemeChooser(){
   shade.classList.add('theme-layer');
   shade.onclick = event => {if(event.target === shade) closeModal()};
   $('#closePalette').onclick = closeModal;
-  const choices = many('[data-choice]',pane);
   const search = $('#paletteSearch');
-  const cards = choices.slice(1);
-  const searchable = cards.map(card => {
-    const item = themeIndex.get(card.dataset.choice);
-    return nFold([item.name,item.id,...(item.tags || []),item.swBg,item.swPaper,item.swAc,item.swEnd].join(' '));
-  });
-  let previewTimer;
-  function stopPreview(){
-    clearTimeout(previewTimer);
-    if(pane.isConnected) applyTheme(PREFS.theme,true);
-  }
-  dialog.addEventListener('scroll',stopPreview,{passive:true});
-  search.addEventListener('input',()=>{
-    stopPreview();
+  const container = $('#paletteGroups');
+  const groupNames = {dark:'Giao diện tối',light:'Giao diện sáng'};
+  const batchSize = 18;
+  const limits = {dark:batchSize,light:batchSize};
+  const searchable = THEMES.map(item => ({item,text:nFold([item.name,item.id,...(item.tags || []),item.swBg,item.swPaper,item.swAc,item.swEnd].join(' '))}));
+  let matching = {dark:[],light:[]};
+  function renderThemes(){
     const terms = nFold(search.value).trim().split(/\s+/).filter(Boolean);
-    cards.forEach((card,index) => {card.hidden = !terms.every(term => searchable[index].includes(term))});
-    for(const group of many('.palette-group',pane)){
-      const count = many('[data-choice]:not([hidden])',group).length;
-      group.hidden = !count;
-      $('[data-theme-total]',group).textContent = '('+count+')';
+    matching = {dark:[],light:[]};
+    for(const {item,text} of searchable){
+      if(terms.every(term => text.includes(term))) matching[item.group].push(item);
     }
-    $('#paletteEmpty').textContent = cards.every(card => card.hidden) ? 'Không tìm thấy giao diện phù hợp.' : '';
-  });
-  for(const option of choices){
-    const id = option.dataset.choice;
-    option.onpointerenter = event => {
-      if(event.pointerType !== 'mouse') return;
-      clearTimeout(previewTimer);
-      previewTimer = setTimeout(() => {
-        if(option.isConnected && !option.hidden && option.matches(':hover')) applyTheme(id,true);
-      },180);
-    };
-    option.onpointerleave = stopPreview;
-    option.onclick = () => {
-      clearTimeout(previewTimer);
-      savePrefs({theme:id});
-      closeModal();
-    };
+    container.innerHTML = Object.entries(groupNames).map(([group,title])=>themeSection(group,title,matching[group],limits[group])).join('');
+    $('#paletteEmpty').textContent = container.firstElementChild ? '' : 'Không tìm thấy giao diện phù hợp.';
   }
+  renderThemes();
+  search.addEventListener('input',()=>{limits.dark=limits.light=batchSize;renderThemes()});
+  pane.addEventListener('click',event=>{
+    const option = event.target.closest('[data-choice]');
+    if(option){
+      savePrefs({theme:option.dataset.choice});
+      closeModal();
+      return;
+    }
+    const more = event.target.closest('[data-theme-more]');
+    if(more){
+      const group = more.dataset.themeMore;
+      const first = limits[group];
+      limits[group] += batchSize;
+      const section = more.closest('.palette-group');
+      section.outerHTML = themeSection(group,groupNames[group],matching[group],limits[group]);
+      const cards = many(`.palette-group[data-group="${group}"] .theme-card`,container);
+      cards[first]?.focus();
+    }
+  });
   pane.onkeydown = event => {
-    const visible = choices.filter(option => !option.hidden);
-    const controls = [$('#closePalette'),visible[0],search,...visible.slice(1)];
+    const visible = many('[data-choice]',pane);
+    const controls = many('button,input',pane);
     const index = controls.indexOf(document.activeElement);
     if(event.key==='Tab'){
       event.preventDefault();
@@ -2761,9 +2716,7 @@ function openThemeChooser(){
 systemScheme.addEventListener('change',()=>{
   if($('#themeChooser')){
     $('#autoPaletteName').textContent = themeIndex.get(resolvedTheme('auto')).name;
-    const hovered = previewingTheme ? $('#themeChooser [data-choice]:hover') : null;
-    if(hovered?.dataset.choice === 'auto') applyTheme('auto',true);
-    else if(!hovered && PREFS.theme === 'auto') applyTheme('auto',previewingTheme);
+    if(PREFS.theme === 'auto') applyTheme('auto');
   }else if(PREFS.theme === 'auto'){
     theme();
   }

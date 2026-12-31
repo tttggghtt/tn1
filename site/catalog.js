@@ -37,7 +37,32 @@ const SharedQuizCatalog = (() => {
     const list = document.querySelector("#sharedList");
     const status = document.querySelector("#sharedStatus");
     document.querySelector("#sharedClose").onclick = closeModal;
-    list.closest('[role="dialog"]')?.setAttribute("aria-labelledby","sharedTitle");
+    const dialog = list.closest('[role="dialog"]');
+    dialog?.setAttribute("aria-labelledby","sharedTitle");
+    dialog?.parentElement.classList.add("catalog-layer");
+    list.addEventListener("click",event=>{
+      const summary = event.target.closest("summary");
+      if (!summary || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      event.preventDefault();
+      const groups = [...list.children];
+      const bounds = list.getBoundingClientRect();
+      const before = groups.map(group=>group.getBoundingClientRect().top);
+      for (const group of groups) {
+        for (const animation of group.getAnimations()) if (animation.id === "shared-reorder") animation.cancel();
+      }
+      const section = summary.parentElement;
+      section.open = !section.open;
+      const after = groups.map(group=>group.getBoundingClientRect().top);
+      groups.forEach((group,index)=>{
+        const distance = before[index] - after[index];
+        if (!distance || Math.min(before[index],after[index]) > bounds.bottom ||
+          Math.max(before[index],after[index]) < bounds.top - 44) return;
+        if (Math.abs(distance) > innerHeight) return;
+        const animation = group.animate([{transform:`translateY(${distance}px)`},{transform:"none"}],
+          {duration:160,easing:"cubic-bezier(.22,1,.36,1)"});
+        animation.id = "shared-reorder";
+      });
+    });
 
     try {
       const [{quizzes,subjects},{SUBMIT_API_URL}] = await Promise.all([
