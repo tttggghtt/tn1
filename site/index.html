@@ -1376,9 +1376,9 @@ input:not([type=checkbox],[type=range]):focus, select:focus, textarea:focus {
   margin-bottom:16px;
 }
 .shared-header h2 { font-size:clamp(18px,5vw,23px); font-weight:700; }
-.shared-header-actions,.quiz-format{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.shared-header-actions{flex:none}
-.shared-header-actions .primary{min-height:36px;padding:6px 10px;white-space:nowrap}
+.quiz-format{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.shared-catalog-footer{display:flex;justify-content:flex-end;flex:none;padding-top:12px;margin-top:12px;border-top:1px solid var(--line)}
+.shared-catalog-footer .btn{min-height:40px}
 .quiz-format a{color:var(--ink);text-underline-offset:3px}
 .quiz-format.quiz-downloads{justify-content:flex-start;flex-wrap:wrap;gap:4px 16px;font-size:13px}
 .btn.shared-close {
@@ -1906,7 +1906,7 @@ body[data-view=test][data-study=zen] #top :is(.prog,#pause){display:none}
 <div class="scrim" id="scrim"></div>
 <div id="modal" hidden></div>
 
-<script src="./catalog.js"></script>
+<script src="./catalog.js?v=contribute-footer"></script>
 <script src="./theme-palettes.js"></script>
 <script type="module" src="./presence.js"></script>
 <script>

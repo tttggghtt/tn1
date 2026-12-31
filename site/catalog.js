@@ -31,10 +31,10 @@ const SharedQuizCatalog = (() => {
 
   async function open({openModal, closeModal, ingest, expandedSubject = null}) {
     openModal('<div class="shared-catalog"><header class="shared-header"><h2 id="sharedTitle">Kho đề chung</h2>' +
-      '<div class="shared-header-actions"><button type="button" class="btn primary" id="sharedContribute">Góp đề</button>' +
-      '<button type="button" class="btn shared-close" id="sharedClose" aria-label="Đóng kho đề"><span aria-hidden="true">×</span></button></div></header>' +
+      '<button type="button" class="btn shared-close" id="sharedClose" aria-label="Đóng kho đề"><span aria-hidden="true">×</span></button></header>' +
       '<div class="shared-list" id="sharedList" aria-busy="true"></div>' +
-      '<p class="hint shared-status" id="sharedStatus" role="status">Đang tải danh sách…</p></div>');
+      '<p class="hint shared-status" id="sharedStatus" role="status">Đang tải danh sách…</p>' +
+      '<footer class="shared-catalog-footer"><button type="button" class="btn primary" id="sharedContribute">＋ Góp đề</button></footer></div>');
     const list = document.querySelector("#sharedList");
     const status = document.querySelector("#sharedStatus");
     const close = document.querySelector("#sharedClose");
