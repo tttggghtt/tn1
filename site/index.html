@@ -190,10 +190,17 @@
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Segoe UI",Arial,sans-serif;overflow-wrap:anywhere}
+body[data-view="start"]{display:flex;flex-direction:column;min-height:100dvh}
+body[data-view="start"] #view{margin-block:0 auto}
+.site-footer{border-top:1px solid var(--line)}
+.site-footer-inner{width:min(100%,1240px);margin:auto;padding:14px clamp(16px,4vw,54px) calc(42px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px 22px;color:var(--muted);font-size:13px}
+.site-footer a,.site-footer strong{color:var(--ink)}
+.site-footer a{text-underline-offset:3px}
 .learner-count{position:fixed;z-index:9;left:max(12px,env(safe-area-inset-left));bottom:calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:7px;padding:5px 10px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--muted);font-size:12px;white-space:nowrap;pointer-events:none}
 .learner-count::before{content:"";width:7px;height:7px;border-radius:50%;background:#22a860}
 @media(max-width:640px){body[data-view="test"] .learner-count{bottom:calc(76px + env(safe-area-inset-bottom))}}
-@media print{.learner-count{display:none}}
+@media(max-width:640px){body[data-view="test"] .site-footer{margin-bottom:70px}}
+@media print{.learner-count,.site-footer{display:none}}
 button,input,textarea,select{font:inherit;color:inherit;accent-color:var(--accent)}
 button{cursor:pointer;border:0;background:none;padding:0}
 input:not([type=checkbox],[type=range]),select,textarea{max-width:100%;background:var(--bg);border:1px solid var(--line);padding:9px 12px;border-radius:10px}
@@ -740,7 +747,7 @@ body[data-view="notes"] main{max-width:1240px;padding-top:22px}
 .swatch{display:inline-block;flex:none;width:19px;aspect-ratio:1;border-radius:50%;background:linear-gradient(135deg,var(--sw-bg) 50%,var(--sw-ac) 50%);box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 23%,transparent)}
 #theme .swatch{display:none}
 .theme-chevron{width:7px;height:7px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:translateY(-2px) rotate(45deg);margin-inline:2px}
-.scrim2.theme-layer{place-items:start end;grid-template-columns:minmax(0,1fr);padding:calc(80px + env(safe-area-inset-top)) max(16px,calc((100vw - 1132px)/2)) 12px 12px;background:#0003}
+.scrim2.theme-layer{place-items:start end;grid-template-columns:minmax(0,1fr);padding:calc(80px + env(safe-area-inset-top)) max(16px,calc((100vw - 1132px)/2)) 12px 12px;background:#0005;-webkit-backdrop-filter:none;backdrop-filter:none}
 .theme-layer .dlg{width:min(728px,100%);max-height:calc(100dvh - 96px - env(safe-area-inset-top));padding:0;box-shadow:0 16px 58px #0004;overscroll-behavior:contain}
 .palette-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;padding:13px 18px;background:var(--paper);border-bottom:1px solid var(--line)}
 .palette-head h2{font-size:20px}
@@ -756,7 +763,8 @@ body[data-view="notes"] main{max-width:1240px;padding-top:22px}
 .palette-group h3 span{color:var(--muted);font-weight:400}
 .palette-grid{display:grid;gap:10px;grid-template-columns:repeat(5,minmax(0,1fr))}
 .palette-grid.light{grid-template-columns:repeat(3,minmax(0,1fr))}
-.theme-card{display:grid;gap:12px;text-align:left;padding:12px 10px}
+.theme-card{display:grid;gap:12px;text-align:left;padding:12px 10px;content-visibility:auto;contain-intrinsic-block-size:auto 40px}
+.theme-card[aria-pressed="true"]{content-visibility:visible}
 .theme-card .theme-name{white-space:normal;line-height:1.3;overflow-wrap:anywhere}
 .theme-strip{display:block;height:9px;border-radius:99px;background:linear-gradient(90deg,var(--sw-bg) 30%,var(--sw-card) 30% 56%,var(--sw-ac) 56%,var(--sw-end));box-shadow:inset 0 0 0 1px #80808038}
 .palette-body button:is(:hover,:focus-visible){border-color:var(--accent);box-shadow:0 2px 12px var(--accent-glow)}
@@ -1435,11 +1443,22 @@ input:not([type=checkbox],[type=range]):focus, select:focus, textarea:focus {
   font-weight:650;
 }
 .shared-group summary::-webkit-details-marker { display:none; }
-.shared-group summary::before { content:""; flex:none; width:7px; height:7px; border:solid var(--muted); border-width:0 1.5px 1.5px 0; transform:rotate(-45deg); }
+.shared-group summary::before { content:""; flex:none; width:7px; height:7px; border:solid var(--muted); border-width:0 1.5px 1.5px 0; transform:rotate(-45deg); transition:transform 180ms var(--ease-out); }
 .shared-group[open] summary::before { transform:rotate(45deg); }
 .shared-group summary small { margin-left:auto; white-space:nowrap; }
-.shared-group[open] .shared-decks { margin-top:7px; }
+.shared-group .shared-decks { margin-top:7px; }
 .shared-group summary:focus-visible { outline-offset:-3px; }
+@supports (interpolate-size:allow-keywords) and selector(details::details-content) {
+  .shared-group { interpolate-size:allow-keywords; }
+  .shared-group::details-content {
+    block-size:0;
+    overflow:clip;
+    opacity:0;
+    transition:block-size 210ms var(--ease-out),opacity 160ms var(--ease-out),content-visibility 210ms allow-discrete;
+  }
+  .shared-group[open]::details-content { block-size:auto; opacity:1; }
+}
+@media (prefers-reduced-motion:reduce){.shared-group::details-content{transition:none}}
 .shared-decks { display:grid; gap:7px; margin:0; padding:0; list-style:none; }
 .shared-deck {
   display:grid;
@@ -1880,6 +1899,10 @@ html[data-palette="light"] { --co-info: #256f94; --co-imp: #c85a32; }
 <header class="top" id="top" hidden></header>
 <div id="status" role="alert" hidden></div>
 <main id="view" class="start-view"></main>
+<footer class="site-footer"><div class="site-footer-inner">
+  <a href="https://discord.gg/VjbtxhPKba" target="_blank" rel="noopener noreferrer">Cộng đồng Discord</a>
+  <span>Web credit · <strong>Th4nH, nk80232</strong></span>
+</div></footer>
 <div class="scrim" id="scrim"></div>
 <div id="modal" hidden></div>
 
@@ -2530,19 +2553,24 @@ function readableThemeColor(color, backgrounds, edge){
   return edge ? '#ffffff' : '#000000';
 }
 
+const paletteCache = new WeakMap();
 function applyPalette(root,item){
   if(!item.tokens){ delete root.dataset.palette; return; }
-  const {bg,surface,border,text,muted,accent,accent2} = item.tokens;
-  const light = item.group === 'light';
-  const edge = light ? 0 : 255;
-  const backgrounds = [bg,surface];
-  const gradientSurfaces = [...backgrounds,light ? '#ffffff' : '#0c0d11'];
-  const colors = {bg,surface,border,
-    text:readableThemeColor(text,backgrounds,edge),
-    muted:readableThemeColor(muted,backgrounds,edge),
-    accent:readableThemeColor(accent,gradientSurfaces,edge),
-    accent2:readableThemeColor(accent2,gradientSurfaces,edge)
-  };
+  let colors = paletteCache.get(item);
+  if(!colors){
+    const {bg,surface,border,text,muted,accent,accent2} = item.tokens;
+    const light = item.group === 'light';
+    const edge = light ? 0 : 255;
+    const backgrounds = [bg,surface];
+    const gradientSurfaces = [...backgrounds,light ? '#ffffff' : '#0c0d11'];
+    colors = {bg,surface,border,
+      text:readableThemeColor(text,backgrounds,edge),
+      muted:readableThemeColor(muted,backgrounds,edge),
+      accent:readableThemeColor(accent,gradientSurfaces,edge),
+      accent2:readableThemeColor(accent2,gradientSurfaces,edge)
+    };
+    paletteCache.set(item,colors);
+  }
   for(const [key,color] of Object.entries(colors)) root.style.setProperty('--palette-'+key,color);
   root.dataset.palette = item.group;
 }
@@ -2557,19 +2585,29 @@ function refreshMapTheme(){
 
 // A preview changes the rendered palette only. The saved choice can still be Auto.
 let _themeAnimT = null;
-function applyTheme(choice){
+let previewingTheme = false;
+function applyTheme(choice,preview=false){
   const root = document.documentElement;
   const id = resolvedTheme(choice);
-  if(root.dataset.theme === id) return;
-  if(root.dataset.theme){
+  const changed = root.dataset.theme !== id;
+  if(!changed && (preview || !previewingTheme)) return;
+  if(preview){
+    clearTimeout(_themeAnimT);
+    root.classList.remove('theme-anim');
+  }else if(changed && root.dataset.theme){
     root.classList.add('theme-anim');
     clearTimeout(_themeAnimT);
     _themeAnimT = setTimeout(() => root.classList.remove('theme-anim'), 380);
   }
-  applyPalette(root,themeIndex.get(id));
-  root.dataset.theme = id;
-  $('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue('--bg').trim();
-  if($('.ned-map svg')) refreshMapTheme();
+  if(changed){
+    applyPalette(root,themeIndex.get(id));
+    root.dataset.theme = id;
+  }
+  previewingTheme = preview;
+  if(!preview){
+    $('meta[name="theme-color"]').content = themeIndex.get(id).swBg;
+    if($('.ned-map svg')) refreshMapTheme();
+  }
 }
 
 function swatchStyle(item){
@@ -2658,13 +2696,20 @@ function openThemeChooser(){
   const choices = many('[data-choice]',pane);
   const search = $('#paletteSearch');
   const cards = choices.slice(1);
+  const searchable = cards.map(card => {
+    const item = themeIndex.get(card.dataset.choice);
+    return nFold([item.name,item.id,...(item.tags || []),item.swBg,item.swPaper,item.swAc,item.swEnd].join(' '));
+  });
+  let previewTimer;
+  function stopPreview(){
+    clearTimeout(previewTimer);
+    if(pane.isConnected) applyTheme(PREFS.theme,true);
+  }
+  dialog.addEventListener('scroll',stopPreview,{passive:true});
   search.addEventListener('input',()=>{
+    stopPreview();
     const terms = nFold(search.value).trim().split(/\s+/).filter(Boolean);
-    for(const card of cards){
-      const item = themeIndex.get(card.dataset.choice);
-      const text = nFold([item.name,item.id,...(item.tags || []),item.swBg,item.swPaper,item.swAc,item.swEnd].join(' '));
-      card.hidden = !terms.every(term => text.includes(term));
-    }
+    cards.forEach((card,index) => {card.hidden = !terms.every(term => searchable[index].includes(term))});
     for(const group of many('.palette-group',pane)){
       const count = many('[data-choice]:not([hidden])',group).length;
       group.hidden = !count;
@@ -2675,12 +2720,15 @@ function openThemeChooser(){
   for(const option of choices){
     const id = option.dataset.choice;
     option.onpointerenter = event => {
-      if(event.pointerType === 'mouse') applyTheme(id);
+      if(event.pointerType !== 'mouse') return;
+      clearTimeout(previewTimer);
+      previewTimer = setTimeout(() => {
+        if(option.isConnected && !option.hidden && option.matches(':hover')) applyTheme(id,true);
+      },180);
     };
-    option.onpointerleave = () => {
-      if(pane.isConnected) applyTheme(PREFS.theme);
-    };
+    option.onpointerleave = stopPreview;
     option.onclick = () => {
+      clearTimeout(previewTimer);
       savePrefs({theme:id});
       closeModal();
     };
@@ -2713,8 +2761,9 @@ function openThemeChooser(){
 systemScheme.addEventListener('change',()=>{
   if($('#themeChooser')){
     $('#autoPaletteName').textContent = themeIndex.get(resolvedTheme('auto')).name;
-    const hovering = $('#themeChooser [data-choice]:hover');
-    applyTheme(hovering?.dataset.choice || PREFS.theme);
+    const hovered = previewingTheme ? $('#themeChooser [data-choice]:hover') : null;
+    if(hovered?.dataset.choice === 'auto') applyTheme('auto',true);
+    else if(!hovered && PREFS.theme === 'auto') applyTheme('auto',previewingTheme);
   }else if(PREFS.theme === 'auto'){
     theme();
   }
