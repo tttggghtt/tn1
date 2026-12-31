@@ -41,6 +41,10 @@
     "chua-phan-loai-efc096ba4b5e4d63.json": {
       "subject": "mmt",
       "hidden": false
+    },
+    "lich-su-dang-993719e42bddac11.json": {
+      "hidden": false,
+      "deleted": true
     }
   }
 }
