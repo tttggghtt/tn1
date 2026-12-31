@@ -37,8 +37,8 @@ def parse_settings(raw):
     for filename, entry in decks.items():
         if filename == "catalog.json" or not QUIZ_NAME.fullmatch(filename):
             raise ValueError(f"{SETTINGS_FILE}: invalid quiz filename.")
-        if (not isinstance(entry, dict) or not {"hidden"} <= set(entry) <= {"subject", "hidden"}
-                or type(entry["hidden"]) is not bool):
+        if (not isinstance(entry, dict) or not {"hidden"} <= set(entry) <= {"subject", "hidden", "deleted"}
+                or type(entry["hidden"]) is not bool or type(entry.get("deleted", False)) is not bool):
             raise ValueError(f"{SETTINGS_FILE}: invalid quiz settings.")
         subject = entry.get("subject")
         if subject is not None and (not isinstance(subject, str) or subject not in ids):

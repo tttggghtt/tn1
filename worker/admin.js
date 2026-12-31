@@ -1,7 +1,7 @@
 import { MAX_REQUEST_BYTES, QuizSizeError, parseQuiz } from "../site/quiz-schema.js";
 import { AdminError, adminHeaders, beginLogin, finishLogin, endSession, requireSession } from "./admin-auth.js";
 import { GitHubError, gitHubClient, validRepository } from "./github.js";
-import { QUIZ_FILE, publishedQuizzes, openReports, closeReport } from "./reports.js";
+import { QUIZ_FILE, publishedQuizzes, openReports, closeReport, closedReports } from "./reports.js";
 
 const settingsPath = "quiz-library.json";
 const subjectId = /^[a-z0-9][a-z0-9-]{0,63}$/;
@@ -136,6 +136,23 @@ async function pending(github, repository, url) {
   return {pulls,more:results.length === 100 && page < 1000};
 }
 
+async function activity(github, env, url) {
+  const page = Number(url.searchParams.get("page") || 1);
+  if (!Number.isSafeInteger(page) || page < 1 || page > 1000) throw new AdminError(422,"Trang nhật ký không hợp lệ.");
+  const [pulls,reports] = await Promise.all([
+    github(`/pulls?state=all&base=main&sort=created&direction=desc&per_page=50&page=${page}`),
+    page === 1 ? closedReports(env) : []
+  ]);
+  const changes = pulls.filter(pull => sameRepository(pull,env.GITHUB_REPOSITORY) && adminBranch.test(pull.head.ref))
+    .map(pull => ({
+      ...prResult(env.GITHUB_REPOSITORY,pull.number),
+      title:pull.title,createdAt:pull.created_at,
+      actor:/^Thay đổi do ([a-z0-9-]{1,39}) đề xuất từ trang quản trị kho đề\.$/i.exec(pull.body || "")?.[1],
+      status:pull.merged_at ? "merged" : pull.state
+    }));
+  return {changes,reports,more:pulls.length === 50 && page < 1000};
+}
+
 async function propose(github, env, form, user) {
   const version = await mainVersion(github);
   if (version.main !== form.base) throw new AdminError(409,"Kho đề vừa thay đổi. Hãy tải lại trước khi sửa.");
@@ -152,10 +169,35 @@ async function propose(github, env, form, user) {
     assign(settings,file,selectSubject(settings,form));
     paths.push(baseEntry("quiz-bank/" + file,quiz.json));
     title = "Thêm bộ đề " + file;
+  } else if (["bulk-assign","bulk-hide","trash","restore-trash"].includes(action)) {
+    if (!Array.isArray(form.files) || !form.files.length || form.files.length > 100) {
+      throw new AdminError(422,"Chọn từ 1 đến 100 bộ đề.");
+    }
+    const files = [...new Set(form.files.map(requireFile))];
+    const known = new Set((await bankFiles(github,version.tree)).map(item => item.path));
+    for (const file of files) {
+      if (!known.has(file)) throw new AdminError(404,"Có bộ đề không còn tồn tại. Hãy tải lại.");
+      const deleted = settings.decks[file]?.deleted === true;
+      if (deleted !== (action === "restore-trash")) {
+        throw new AdminError(409,"Có bộ đề đã đổi trạng thái. Hãy tải lại.");
+      }
+    }
+    const subject = action === "bulk-assign" ? selectSubject(settings,form) : undefined;
+    for (const file of files) {
+      const record = {...(settings.decks[file] || {hidden:false})};
+      if (action === "bulk-assign") record.subject = subject;
+      if (action === "bulk-hide") record.hidden = true;
+      if (action === "trash") record.deleted = true;
+      if (action === "restore-trash") delete record.deleted;
+      settings.decks[file] = record;
+    }
+    const labels = {"bulk-assign":"Chuyển môn","bulk-hide":"Ẩn","trash":"Chuyển vào thùng rác","restore-trash":"Khôi phục từ thùng rác"};
+    title = labels[action] + ` ${files.length} bộ đề`;
   } else if (["assign","hide","restore"].includes(action)) {
     const file = requireFile(form.file);
     if (!(await bankFiles(github,version.tree)).some(item => item.path === file)) throw new AdminError(404,"Không tìm thấy bộ đề.");
     const current = settings.decks[file];
+    if (current?.deleted) throw new AdminError(409,"Bộ đề đang nằm trong thùng rác.");
     const published = current && Object.hasOwn(current,"subject") ? current :
       (await publishedQuizzes(env))?.find(item => item.file === file);
     const subject = settings.subjects.some(item => item.id === published?.subject) ? published.subject :
@@ -179,7 +221,7 @@ async function propose(github, env, form, user) {
     if (action === "subject-delete") {
       settings.subjects.splice(i,1);
       for (const [file,record] of Object.entries(settings.decks)) {
-        if (record.subject === form.subject) assign(settings,file,null,record.hidden);
+        if (record.subject === form.subject) record.subject = null;
       }
     }
     if (action === "subject-move") {
@@ -243,10 +285,12 @@ export async function handleAdmin(request, env, limitedJson) {
         file:item.path,title:published.get(item.path)?.title || item.path,
         subject:Object.hasOwn(settings.decks[item.path] || {},"subject") ? settings.decks[item.path].subject :
           published.get(item.path)?.subject ?? null,
+        deleted:settings.decks[item.path]?.deleted === true,
         hidden:settings.decks[item.path]?.hidden === true
       }))});
     }
     if (request.method === "GET" && path === "/admin/api/pending") return json(200,await pending(github,env.GITHUB_REPOSITORY,url));
+    if (request.method === "GET" && path === "/admin/api/activity") return json(200,await activity(github,env,url));
     const change = /^\/admin\/api\/changes\/([1-9][0-9]{0,11})$/.exec(path);
     if (request.method === "GET" && change) {
       const pull = await github(`/pulls/${change[1]}`);
@@ -260,7 +304,7 @@ export async function handleAdmin(request, env, limitedJson) {
       if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get("Content-Type") || "")) {
         throw new AdminError(415,"Cần Content-Type application/json.");
       }
-      const form = await limitedJson(request,path === "/admin/api/upload" ? MAX_REQUEST_BYTES : 4096);
+      const form = await limitedJson(request,path === "/admin/api/upload" ? MAX_REQUEST_BYTES : 16_384);
       if (!form || typeof form !== "object" || Array.isArray(form)) throw new AdminError(422,"Dữ liệu quản trị không hợp lệ.");
       if (path === "/admin/api/report-close") {
         if (!(await closeReport(env,form.id,user.login))) throw new AdminError(404,"Yêu cầu đã được xử lý hoặc không tồn tại.");
@@ -268,7 +312,7 @@ export async function handleAdmin(request, env, limitedJson) {
       }
       if (path === "/admin/api/propose" && form.action === "upload") throw new AdminError(422,"Đường tải đề không hợp lệ.");
       if (path === "/admin/api/upload") form.action = "upload";
-      if (user.role === "staff" && !["hide","restore"].includes(form.action)) {
+      if (user.role === "staff" && !["hide","restore","bulk-hide"].includes(form.action)) {
         throw new AdminError(403,"Thao tác này cần quyền quản trị.");
       }
       return json(201,await propose(github,env,form,user));

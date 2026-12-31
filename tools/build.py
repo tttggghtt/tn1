@@ -75,7 +75,7 @@ def build(destination, submit_api_url, source=ROOT):
                 if item["k"] == "img" and not item["v"].startswith(("@asset:", "data:image/")):
                     raise ValueError(f"{path.name}, question {number}: embed the image in the JSON.")
         entry = settings["decks"].get(path.name, {})
-        if not entry.get("hidden"):
+        if not entry.get("hidden") and not entry.get("deleted"):
             subject = entry.get("subject", quiz.get("subject"))
             if "subject" not in entry and subject not in subjects and quiz.get("subjectTitle"):
                 title = " ".join(quiz["subjectTitle"].split())
