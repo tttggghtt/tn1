@@ -4,7 +4,12 @@ const form = $("edit-form");
 const search = $("search");
 const subjectFilter = $("subject-filter");
 const visibility = $("visibility");
-const tabs = [$("library-tab"),$("pending-tab")];
+const tabs = [$("library-tab"),$("pending-tab"),$("trash-tab"),$("activity-tab")];
+const selected = new Set();
+let visibleFiles = [];
+let trashFiles = [];
+let activityPage = 1;
+let activityRead = 0;
 let library;
 let pendingPage = 1;
 let activeTab = 0;
@@ -89,26 +94,116 @@ function searchKey(value) {
   return value.normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replace(/đ/g,"d").trim();
 }
 
+function selectDeck(item, deck) {
+  const checkbox = document.createElement("input");
+  checkbox.type = "checkbox";
+  checkbox.className = "deck-check";
+  checkbox.dataset.file = deck.file;
+  checkbox.checked = selected.has(deck.file);
+  checkbox.setAttribute("aria-label","Chọn " + deck.title);
+  item.prepend(checkbox);
+  item.classList.add("selectable");
+  return item;
+}
+
+function selectionState() {
+  const trash = activeTab === 2;
+  const files = trash ? trashFiles : visibleFiles;
+  const boxes = $(trash ? "trash-list" : "deck-list").querySelectorAll(".deck-check");
+  const all = $(trash ? "select-trash" : "select-visible");
+  const count = selected.size;
+  all.disabled = !files.length || (trash && role !== "admin");
+  all.checked = files.length > 0 && count === Math.min(files.length,100);
+  all.indeterminate = count > 0 && (!all.checked || files.length > 100);
+  $(trash ? "trash-count" : "selected-count").textContent = `Đã chọn ${count}/100`;
+  for (const box of boxes) {
+    box.checked = selected.has(box.dataset.file);
+    box.disabled = count >= 100 && !box.checked;
+  }
+  $("bulk-hide").disabled = !count;
+  $("bulk-assign").disabled = !count;
+  $("bulk-trash").disabled = !count;
+  $("bulk-restore").disabled = !count;
+}
+
 function renderDecks() {
   if (!library) return;
   const names = new Map(library.subjects.map(subject => [subject.id,subject.title]));
   const match = searchKey(search.value);
   const decks = library.decks.filter(deck => {
     const subject = deck.subject || "";
-    return (subjectFilter.value === "all" || subjectFilter.value === subject) &&
+    return !deck.deleted && (subjectFilter.value === "all" || subjectFilter.value === subject) &&
       (visibility.value === "all" || (visibility.value === "hidden") === deck.hidden) &&
-      searchKey(deck.title + " " + deck.file).includes(match);
+      deck.searchText.includes(match);
   });
-  $("deck-list").replaceChildren(...decks.map(deck => row(deck.title,
+  visibleFiles = decks.map(deck => deck.file);
+  $("deck-list").replaceChildren(...decks.map(deck => selectDeck(row(deck.title,
     [deck.file,names.get(deck.subject) || "Chưa phân loại",deck.hidden ? "Đã ẩn" : ""].filter(Boolean).join(" · "),[
       ...(role === "admin" ? [button("Chuyển môn",() => chooseForDeck(deck))] : []),
-      button(deck.hidden ? "Khôi phục" : "Ẩn",() => edit({
-        title:deck.hidden ? "Khôi phục bộ đề" : "Ẩn bộ đề",
+      button(deck.hidden ? "Khôi phục hiển thị" : "Ẩn",() => edit({
+        title:deck.hidden ? "Khôi phục hiển thị" : "Ẩn bộ đề",
         note:deck.title,
         submit:() => propose({action:deck.hidden ? "restore" : "hide",file:deck.file})
       }))
-    ])));
+    ]),deck)));
   if (!decks.length) $("deck-list").append(empty("Không có bộ đề phù hợp."));
+  selectionState();
+}
+
+function renderTrash() {
+  const decks = library.decks.filter(deck => deck.deleted);
+  const names = new Map(library.subjects.map(subject => [subject.id,subject.title]));
+  trashFiles = decks.map(deck => deck.file);
+  const items = decks.map(deck => {
+    const item = row(deck.title,[names.get(deck.subject) || "Chưa phân loại",
+      deck.hidden ? "Sẽ về danh sách đã ẩn" : "Sẽ hiện trong kho"].join(" · "),[]);
+    return role === "admin" ? selectDeck(item,deck) : item;
+  });
+  $("trash-list").replaceChildren(...(items.length ? items : [empty("Thùng rác trống.")]));
+  selectionState();
+}
+
+function bulk(action,title,subject) {
+  const files = [...selected];
+  if (!files.length) return;
+  edit({title,subject,note:`${files.length} bộ đề đã chọn.`,
+    submit:() => propose({action,files,...(subject === undefined ? {} : chosenSubject())})});
+}
+
+function bindSelection(list, all, files) {
+  $(list).addEventListener("change",event => {
+    const box = event.target.closest(".deck-check");
+    if (!box) return;
+    if (box.checked && selected.size < 100) selected.add(box.dataset.file);
+    if (!box.checked) selected.delete(box.dataset.file);
+    selectionState();
+  });
+  $(all).onchange = event => {
+    selected.clear();
+    if (event.target.checked) for (const file of files().slice(0,100)) selected.add(file);
+    selectionState();
+  };
+}
+
+async function loadActivity(page = 1) {
+  const read = ++activityRead;
+  const {changes,reports,more} = await api("activity?page=" + page);
+  if (read !== activityRead) return;
+  activityPage = page;
+  const labels = {open:"Đang mở",closed:"Đã đóng",merged:"Đã merge"};
+  const rows = changes.map(change => row(change.title,
+    [change.actor || "Không rõ tài khoản",new Date(change.createdAt).toLocaleString("vi-VN"),labels[change.status]].join(" · "),
+    [link(`PR #${change.number}`,change.url)]));
+  $("activity-list").replaceChildren(...(rows.length ? rows : [empty("Trang này chưa có thao tác quản trị.")]));
+  $("activity-pagination").hidden = page === 1 && !more;
+  $("activity-prev").disabled = page === 1;
+  $("activity-next").disabled = !more;
+  $("activity-page").textContent = `Trang ${page}`;
+  $("closed-heading").hidden = $("closed-list").hidden = page !== 1;
+  const titles = new Map(library.decks.map(deck => [deck.file,deck.title]));
+  const closed = reports.map(report => row("Đóng yêu cầu gỡ · " + (titles.get(report.file) || report.file),
+    [report.closed_by,new Date(report.closed_at).toLocaleString("vi-VN")].join(" · "),[]));
+  $("closed-list").replaceChildren(...(closed.length ? closed : [empty("Chưa có yêu cầu nào đã đóng.")]));
 }
 
 function renderSubjects() {
@@ -139,8 +234,11 @@ function renderSubjects() {
 
 async function loadLibrary() {
   library = await api("library");
+  selected.clear();
+  for (const deck of library.decks) deck.searchText = searchKey(deck.title + " " + deck.file);
   renderSubjects();
   renderDecks();
+  renderTrash();
 }
 
 async function loadPending(page) {
@@ -168,7 +266,7 @@ async function loadReports() {
       await api("report-close",{id:report.id});
       await loadReports();
     }))];
-    if (deck && !deck.hidden) actions.unshift(button(role === "admin" ? "Ẩn đề" : "Đề xuất ẩn đề",() => edit({
+    if (deck && !deck.hidden && !deck.deleted) actions.unshift(button(role === "admin" ? "Ẩn đề" : "Đề xuất ẩn đề",() => edit({
       title:"Ẩn bộ đề",note:`${deck.title} · ${report.reason}`,
       submit:() => propose({action:"hide",file:report.file})
     })));
@@ -238,7 +336,9 @@ async function refresh(action) {
 }
 
 async function showTab(index, focus = false) {
+  if (activeTab !== index) selected.clear();
   activeTab = index;
+  selectionState();
   tabs.forEach((tab,i) => {
     tab.setAttribute("aria-selected",String(i === index));
     tab.tabIndex = i === index ? 0 : -1;
@@ -246,6 +346,7 @@ async function showTab(index, focus = false) {
   });
   if (focus) tabs[index].focus();
   if (index === 1) await refresh(() => Promise.all([loadPending(pendingPage),loadReports()]));
+  if (index === 3) await refresh(() => loadActivity());
 }
 
 form.elements.subject.addEventListener("change",() => {
@@ -262,6 +363,8 @@ form.addEventListener("submit",async event => {
   try {
     const pull = await perform();
     editor.close();
+    selected.clear();
+    selectionState();
     message(pull.autoPublish ? `PR #${pull.number} đang kiểm định.` : `PR #${pull.number} chờ admin merge.`,pull);
     if (pull.autoPublish) followChange(pull);
     if (activeTab === 1) await loadPending(pendingPage);
@@ -312,9 +415,27 @@ $("upload").onclick = () => edit({title:"Thêm bộ đề",subject:"",file:true,
   const quizJson = new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer());
   return propose({quizJson,...chosenSubject()},"upload");
 }});
-search.addEventListener("input",renderDecks);
-subjectFilter.addEventListener("change",renderDecks);
-visibility.addEventListener("change",renderDecks);
+function filterDecks() {
+  selected.clear();
+  renderDecks();
+}
+let searchFrame = 0;
+search.addEventListener("input",() => {
+  cancelAnimationFrame(searchFrame);
+  searchFrame = requestAnimationFrame(filterDecks);
+});
+subjectFilter.addEventListener("change",filterDecks);
+visibility.addEventListener("change",filterDecks);
+bindSelection("deck-list","select-visible",() => visibleFiles);
+bindSelection("trash-list","select-trash",() => trashFiles);
+$("bulk-hide").onclick = () => bulk("bulk-hide","Ẩn các bộ đề đã chọn");
+$("bulk-assign").onclick = () => bulk("bulk-assign","Chuyển môn cho các bộ đề đã chọn","");
+$("bulk-trash").onclick = () => bulk("trash","Đưa các bộ đề đã chọn vào thùng rác");
+$("bulk-restore").onclick = () => bulk("restore-trash","Khôi phục các bộ đề đã chọn");
+$("refresh-trash").onclick = () => refresh(loadLibrary);
+$("refresh-activity").onclick = () => refresh(() => loadActivity(activityPage));
+$("activity-prev").onclick = () => refresh(() => loadActivity(activityPage-1));
+$("activity-next").onclick = () => refresh(() => loadActivity(activityPage+1));
 $("refresh-library").onclick = () => refresh(loadLibrary);
 $("refresh-pending").onclick = () => refresh(async () => { await loadLibrary(); await Promise.all([loadPending(1),loadReports()]); });
 $("previous").onclick = () => refresh(() => loadPending(pendingPage-1));
@@ -324,7 +445,7 @@ tabs.forEach((tab,index) => {
   tab.addEventListener("keydown",event => {
     if (!["ArrowLeft","ArrowRight","Home","End"].includes(event.key)) return;
     event.preventDefault();
-    showTab(event.key === "Home" ? 0 : event.key === "End" ? tabs.length-1 : 1-index,true);
+    showTab(event.key === "Home" ? 0 : event.key === "End" ? tabs.length-1 : (index + (event.key === "ArrowLeft" ? -1 : 1) + tabs.length) % tabs.length,true);
   });
 });
 $("logout").onclick = async () => {
@@ -338,6 +459,8 @@ try {
   $("login-name").textContent = user.login;
   $("account").hidden = false;
   $("upload").hidden = role !== "admin";
+  $("bulk-assign").hidden = $("bulk-trash").hidden = $("bulk-restore").hidden =
+    $("select-trash").parentElement.hidden = role !== "admin";
   $("add-subject").hidden = role !== "admin";
   $("subjects").hidden = role !== "admin";
   $("save").textContent = role === "admin" ? "Lưu thay đổi" : "Tạo PR";

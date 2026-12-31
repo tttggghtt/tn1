@@ -39,6 +39,14 @@ export async function openReports(env, limit = 50) {
   return {enabled:true,reports:results.slice(0,limit),more:results.length > limit};
 }
 
+export async function closedReports(env) {
+  if (!env.QUIZ_REPORTS) return [];
+  const {results} = await env.QUIZ_REPORTS.prepare(
+    "SELECT file, closed_at, closed_by FROM quiz_reports WHERE closed_at IS NOT NULL ORDER BY closed_at DESC, id DESC LIMIT 50"
+  ).all();
+  return results;
+}
+
 export async function closeReport(env, id, login) {
   if (!env.QUIZ_REPORTS || typeof id !== "string" || !/^[0-9a-f-]{36}$/.test(id)) return false;
   const result = await env.QUIZ_REPORTS.prepare("UPDATE quiz_reports SET closed_at = ?, closed_by = ? WHERE id = ? AND closed_at IS NULL")
