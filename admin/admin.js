@@ -5,6 +5,7 @@ const search = $("search");
 const subjectFilter = $("subject-filter");
 const visibility = $("visibility");
 const tabs = [$("library-tab"),$("pending-tab"),$("trash-tab"),$("activity-tab")];
+const titles = ["Quản lý kho đề","Chờ duyệt","Thùng rác","Nhật ký hoạt động"];
 const selected = new Set();
 let visibleFiles = [];
 let trashFiles = [];
@@ -18,6 +19,7 @@ let pendingRead = 0;
 let role;
 
 function message(text, pull) {
+  $("notice").hidden = !text && !pull;
   $("status").textContent = text;
   const link = $("result-link");
   link.hidden = !pull;
@@ -63,7 +65,7 @@ function link(label, url) {
   return item;
 }
 
-function row(title, description, actions) {
+function row(title, description, actions, badge) {
   const item = document.createElement("div");
   item.className = "row";
   const heading = document.createElement("div");
@@ -71,6 +73,12 @@ function row(title, description, actions) {
   const strong = document.createElement("strong");
   strong.textContent = title;
   heading.append(strong);
+  if (badge) {
+    const tag = document.createElement("span");
+    tag.className = "badge" + (badge.muted ? " is-hidden" : "");
+    tag.textContent = badge.label;
+    heading.append(tag);
+  }
   if (description) {
     const small = document.createElement("small");
     small.textContent = description;
@@ -115,10 +123,14 @@ function selectionState() {
   all.disabled = !files.length || (trash && role !== "admin");
   all.checked = files.length > 0 && count === Math.min(files.length,100);
   all.indeterminate = count > 0 && (!all.checked || files.length > 100);
-  $(trash ? "trash-count" : "selected-count").textContent = `Đã chọn ${count}/100`;
+  $(trash ? "trash-bulk" : "library-bulk").classList.toggle("has-selection",count > 0);
+  $("library-batch").hidden = trash || count === 0;
+  $("bulk-restore").hidden = role !== "admin" || !trash || count === 0;
+  $(trash ? "trash-count" : "selected-count").textContent = count ? `Đã chọn ${count}/100` : "";
   for (const box of boxes) {
     box.checked = selected.has(box.dataset.file);
     box.disabled = count >= 100 && !box.checked;
+    box.parentElement.classList.toggle("is-selected",box.checked);
   }
   $("bulk-hide").disabled = !count;
   $("bulk-assign").disabled = !count;
@@ -137,15 +149,16 @@ function renderDecks() {
       deck.searchText.includes(match);
   });
   visibleFiles = decks.map(deck => deck.file);
+  $("deck-results").textContent = `${decks.length} bộ đề khớp bộ lọc`;
   $("deck-list").replaceChildren(...decks.map(deck => selectDeck(row(deck.title,
-    [deck.file,names.get(deck.subject) || "Chưa phân loại",deck.hidden ? "Đã ẩn" : ""].filter(Boolean).join(" · "),[
+    [names.get(deck.subject) || "Chưa phân loại",deck.file].join(" · "),[
       ...(role === "admin" ? [button("Chuyển môn",() => chooseForDeck(deck))] : []),
       button(deck.hidden ? "Khôi phục hiển thị" : "Ẩn",() => edit({
         title:deck.hidden ? "Khôi phục hiển thị" : "Ẩn bộ đề",
         note:deck.title,
         submit:() => propose({action:deck.hidden ? "restore" : "hide",file:deck.file})
       }))
-    ]),deck)));
+    ],{label:deck.hidden ? "Đã ẩn" : "Công khai",muted:deck.hidden}),deck)));
   if (!decks.length) $("deck-list").append(empty("Không có bộ đề phù hợp."));
   selectionState();
 }
@@ -156,7 +169,11 @@ function renderTrash() {
   trashFiles = decks.map(deck => deck.file);
   const items = decks.map(deck => {
     const item = row(deck.title,[names.get(deck.subject) || "Chưa phân loại",
-      deck.hidden ? "Sẽ về danh sách đã ẩn" : "Sẽ hiện trong kho"].join(" · "),[]);
+      deck.hidden ? "Sẽ về danh sách đã ẩn" : "Sẽ hiện trong kho"].join(" · "),
+      role === "admin" ? [button("Khôi phục",() => edit({
+        title:"Khôi phục bộ đề",note:deck.title,
+        submit:() => propose({action:"restore-trash",files:[deck.file]})
+      }))] : []);
     return role === "admin" ? selectDeck(item,deck) : item;
   });
   $("trash-list").replaceChildren(...(items.length ? items : [empty("Thùng rác trống.")]));
@@ -192,8 +209,8 @@ async function loadActivity(page = 1) {
   activityPage = page;
   const labels = {open:"Đang mở",closed:"Đã đóng",merged:"Đã merge"};
   const rows = changes.map(change => row(change.title,
-    [change.actor || "Không rõ tài khoản",new Date(change.createdAt).toLocaleString("vi-VN"),labels[change.status]].join(" · "),
-    [link(`PR #${change.number}`,change.url)]));
+    [change.actor || "Không rõ tài khoản",new Date(change.createdAt).toLocaleString("vi-VN")].join(" · "),
+    [link(`PR #${change.number}`,change.url)],{label:labels[change.status] || "Chưa rõ",muted:change.status !== "merged"}));
   $("activity-list").replaceChildren(...(rows.length ? rows : [empty("Trang này chưa có thao tác quản trị.")]));
   $("activity-pagination").hidden = page === 1 && !more;
   $("activity-prev").disabled = page === 1;
@@ -235,6 +252,11 @@ function renderSubjects() {
 async function loadLibrary() {
   library = await api("library");
   selected.clear();
+  const counts = {public:0,hidden:0};
+  for (const deck of library.decks) if (!deck.deleted) counts[deck.hidden ? "hidden" : "public"]++;
+  $("count-public").textContent = counts.public;
+  $("count-hidden").textContent = counts.hidden;
+  $("count-subjects").textContent = library.subjects.length;
   for (const deck of library.decks) deck.searchText = searchKey(deck.title + " " + deck.file);
   renderSubjects();
   renderDecks();
@@ -320,16 +342,18 @@ async function handle(error) {
   message(error.message);
   if (error.status === 401 || error.status === 403) {
     $("workspace").hidden = true;
+    tabs[0].parentElement.hidden = true;
     $("account").hidden = true;
     $("login").hidden = false;
   }
 }
 
 async function refresh(action) {
-  message("Đang tải…");
+  const hasResult = !$("result-link").hidden;
+  if (!hasResult) message("Đang tải…");
   try {
     await action();
-    message("");
+    if (!hasResult && $("status").textContent === "Đang tải…") message("");
   } catch (error) {
     await handle(error);
   }
@@ -338,6 +362,7 @@ async function refresh(action) {
 async function showTab(index, focus = false) {
   if (activeTab !== index) selected.clear();
   activeTab = index;
+  $("page-title").textContent = titles[index];
   selectionState();
   tabs.forEach((tab,i) => {
     tab.setAttribute("aria-selected",String(i === index));
@@ -457,15 +482,18 @@ try {
   const user = await api("session");
   role = user.role;
   $("login-name").textContent = user.login;
+  $("account-mark").textContent = user.login.slice(0,1).toUpperCase();
+  $("account-role").textContent = role === "admin" ? "Quản trị viên" : "Staff";
   $("account").hidden = false;
   $("upload").hidden = role !== "admin";
   $("bulk-assign").hidden = $("bulk-trash").hidden = $("bulk-restore").hidden =
-    $("select-trash").parentElement.hidden = role !== "admin";
+    $("trash-bulk").hidden = role !== "admin";
   $("add-subject").hidden = role !== "admin";
   $("subjects").hidden = role !== "admin";
   $("save").textContent = role === "admin" ? "Lưu thay đổi" : "Tạo PR";
   await loadLibrary();
   $("workspace").hidden = false;
+  tabs[0].parentElement.hidden = false;
   message("");
 } catch (error) {
   await handle(error);
