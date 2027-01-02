@@ -1,12 +1,12 @@
 {
   "subjects": [
     {
-      "id": "mmt",
-      "title": "Mạng máy tính"
-    },
-    {
       "id": "lsd",
       "title": "Lịch sử Đảng"
+    },
+    {
+      "id": "mmt",
+      "title": "Mạng máy tính"
     },
     {
       "id": "cslttt",
