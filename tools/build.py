@@ -91,7 +91,9 @@ def build(destination, submit_api_url, source=ROOT):
                         subject = f"{stem}-{suffix}"
                     subjects[subject] = {"id": subject, "title": title, "proposed": True}
                     subject_names[key] = subject
-            entries.append((path, {"file": path.name, "title": quiz["title"], "count": count,
+            if subjects.get(subject, {}).get("hidden"):
+                continue
+            entries.append((path, {"file": path.name, "title": entry.get("title", quiz["title"]), "count": count,
                                   "subject": subject if subject in subjects else None, "credit": quiz.get("credit", ""),
                                   "revision": sha256(raw).hexdigest()[:16]}))
 
@@ -105,7 +107,7 @@ def build(destination, submit_api_url, source=ROOT):
     )
     for path, item in entries:
         copyfile(path, bank / item["file"])
-    manifest = {"subjects": list(subjects.values()), "quizzes": [item for _, item in entries]}
+    manifest = {"subjects": [subject for subject in subjects.values() if not subject.get("hidden")], "quizzes": [item for _, item in entries]}
     (bank / "catalog.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )

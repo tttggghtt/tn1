@@ -20,6 +20,15 @@ SHA = re.compile(r"[a-f0-9]{40}")
 UUID = r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}"
 ADMIN_BRANCH = re.compile(r"quiz-admin-auto/" + UUID)
 ADMIN_UPLOAD = re.compile(r"quiz-bank/de-" + UUID + r"\.json")
+QUIZ_RENAME_SOURCE = re.compile(r"quiz-bank/[a-z0-9][a-z0-9_-]{0,63}\.json")
+QUIZ_RENAME_DESTINATION = re.compile(r"quiz-bank/[a-z0-9][a-z0-9-]{0,63}\.json")
+
+
+def is_quiz_rename(item):
+    old, new = item.get("previous_filename", ""), item.get("filename", "")
+    return (item.get("status") == "renamed" and item.get("changes") == 0
+            and old != new and "quiz-bank/catalog.json" not in {old, new}
+            and QUIZ_RENAME_SOURCE.fullmatch(old) and QUIZ_RENAME_DESTINATION.fullmatch(new))
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -74,8 +83,9 @@ def candidate(event, repository, bot_id, github, auto_admin=False):
         paths = {item["filename"]: item["status"] for item in files}
         if len(paths) != len(files) or not files or len(files) > 2:
             return None
-        allowed = ((path == SETTINGS_FILE and status in {"added", "modified"}) or
-                   (ADMIN_UPLOAD.fullmatch(path) and status == "added") for path, status in paths.items())
+        allowed = ((item["filename"] == SETTINGS_FILE and item["status"] in {"added", "modified"}) or
+                   (ADMIN_UPLOAD.fullmatch(item["filename"]) and item["status"] == "added") or
+                   (len(files) == 2 and is_quiz_rename(item)) for item in files)
         if not all(allowed) or len(files) == 2 and SETTINGS_FILE not in paths:
             return None
     elif (len(files) != 1 or files[0].get("status") != "added" or files[0].get("filename") != f"quiz-bank/{stem}.json"):
@@ -125,17 +135,34 @@ def publish(event, repository, bot_id, github, auto_admin=False):
         print("No eligible Worker submission to publish.")
         return
     number, head, files = pr
-    tree = github(f"/git/commits/{head}")["tree"]["sha"]
+    commit = github(f"/git/commits/{head}")
+    tree = commit["tree"]["sha"]
+    settings = {}
+    for item in files:
+        if item["filename"] == SETTINGS_FILE:
+            entry = find_tree_entry(github, tree, SETTINGS_FILE)
+            settings = parse_settings(read_blob(github, entry, item.get("sha"), MAX_SETTINGS_BYTES))
     for item in files:
         filename = item["filename"]
         if filename == SETTINGS_FILE:
-            entry = find_tree_entry(github, tree, filename)
-            parse_settings(read_blob(github, entry, item.get("sha"), MAX_SETTINGS_BYTES))
-        else:
-            bank = find_tree_entry(github, tree, "quiz-bank")
-            name = filename.split("/", 1)[1]
-            entry = find_tree_entry(github, bank.get("sha"), name)
-            validate_quiz(read_blob(github, entry, item.get("sha"), MAX_UPLOAD), name)
+            continue
+        bank = find_tree_entry(github, tree, "quiz-bank")
+        name = filename.split("/", 1)[1]
+        entry = find_tree_entry(github, bank.get("sha"), name)
+        limit = MAX_UPLOAD
+        if is_quiz_rename(item):
+            old = item["previous_filename"].split("/", 1)[1]
+            parents = commit.get("parents", [])
+            if len(parents) != 1 or settings.get("aliases", {}).get(old) != name:
+                raise ValueError("Expected a single parent and a matching quiz alias.")
+            parent = github(f"/git/commits/{parents[0]['sha']}")
+            parent_bank = find_tree_entry(github, parent["tree"]["sha"], "quiz-bank")
+            previous = find_tree_entry(github, parent_bank.get("sha"), old)
+            if (previous.get("sha") != entry.get("sha") or previous.get("mode") != entry.get("mode")
+                    or find_tree_entry(github, bank.get("sha"), old)):
+                raise ValueError("A quiz rename must preserve its original blob and remove its old path.")
+            limit = 20 * 1024 * 1024
+        validate_quiz(read_blob(github, entry, item.get("sha"), limit), name)
     result = github(f"/pulls/{number}/merge", "PUT", {"sha":head, "merge_method":"squash"})
     if result.get("merged") is not True:
         raise ValueError("GitHub did not merge the PR. Check main branch rules and enabled merge methods.")
