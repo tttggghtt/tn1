@@ -1908,6 +1908,25 @@ body[data-view=test][data-study=zen] #top :is(.prog,#pause){display:none}
 #advancedStudy .checks{margin-block:8px}
 #advancedStudy .switches-wrap{margin-block:10px}
 #setup .begin-btn{margin-top:4px}
+.deck-head-actions{display:flex;align-items:end;gap:8px;flex:none}
+.deck-head-actions #remove{margin:0;white-space:nowrap}
+@media(max-width:640px){
+  .deck-head-actions{width:100%}
+  .deck-head-actions .course-pick{flex:1;min-width:0}
+}
+#side .nav-progress{display:grid;gap:6px;margin-block:8px 10px}
+#side .nav-progress>div{justify-content:space-between;gap:6px}
+#side progress{width:100%;height:7px;accent-color:var(--accent)}
+#side .nav-status{margin-block:0 8px}
+#side .nav-grid-scroll{min-height:0;overflow:auto;overscroll-behavior:contain;padding:3px}
+#side .nav-grid-scroll .grid{margin:3px 0}
+#side .next-unanswered{margin:5px 0;width:100%;justify-content:center}
+@media(min-width:901px){
+  body[data-view=test] #side{display:flex;flex-direction:column;overflow:hidden}
+}
+@media(max-width:900px){
+  body[data-view=test].nav-open #side{display:flex;flex-direction:column;overflow:hidden}
+}
 </style>
 </head>
 <body data-view="start">
@@ -2925,7 +2944,7 @@ function configure(){
   const grpSection=groups.length>1
     ?checkboxes('Lọc theo chủ đề','grp',groups.map(g=>[g,g,groupCounts.get(g)]),'Nhóm/chương lấy từ trường <code>group</code> trong file đề. Bỏ chọn để luyện riêng một vài phần.')
     :`<div class="topic-single"><span class="ts-lab"><i class="ph ph-info" aria-hidden="true"></i> Chủ đề:</span><span>Tất cả <b>${DATA.length} câu</b> thuộc <b>${esc(groups[0]||'Chưa phân nhóm')}</b></span><input name="grp" type="checkbox" checked hidden value="${esc(groups[0]||'Chưa phân nhóm')}"></div>`;
-  el.innerHTML=`<div class="setup-head"><div class="setup-title"><span class="eyebrow">Cấu hình lượt làm</span><h2>${esc(p.title)}</h2></div><label class="course-pick"><span>Môn học</span><select id="course" aria-label="Chuyển môn">${folders(p.folder)}</select></label></div>
+  el.innerHTML=`<div class="setup-head"><div class="setup-title"><span class="eyebrow">Cấu hình lượt làm</span><h2>${esc(p.title)}</h2></div><div class="deck-head-actions"><label class="course-pick"><span>Môn học</span><select id="course" aria-label="Chuyển môn">${folders(p.folder)}</select></label><button type="button" class="btn danger" id="remove"><i class="ph ph-trash" aria-hidden="true"></i> Xóa đề</button></div></div>
     ${p.warnings.length?`<details class="doctor"><summary>Kiểm định JSON · ${p.warnings.length} cảnh báo</summary>${p.warnings.map(esc).join('<br>')}</details>`:''}
     ${S?`<button class="btn wide" id="resume"><span>${S.submitted?'Xem lại kết quả gần nhất':'Tiếp tục bài đang làm · '+Object.keys(S.ans).length+'/'+S.order.length+' câu'}</span><i class="ph ph-arrow-right" aria-hidden="true"></i></button>`:''}
     <form id="cfg"><div class="settings"><label>Chế độ<select id="mode">${options([['practice','Luyện tập'],['exam','Thi thử']],PREFS.mode)}</select></label>
@@ -2943,7 +2962,7 @@ function configure(){
     </div>
     </div></details>
     <button class="btn primary wide begin-btn" id="begin"></button></form>
-    <details class="deck-tools"><summary>Tệp đề và tiến độ</summary><div class="row mini"><button class="btn" id="printExam"><i class="ph ph-file-text" aria-hidden="true"></i> In đề / PDF</button><button class="btn" id="exportDeck"><i class="ph ph-download-simple" aria-hidden="true"></i> Xuất JSON</button><button class="btn" id="imp"><i class="ph ph-file-arrow-up" aria-hidden="true"></i> Nạp tiến độ</button>${S?'<button class="btn" id="exp"><i class="ph ph-floppy-disk" aria-hidden="true"></i> Lưu tiến độ</button>':''}<button class="btn danger" id="remove"><i class="ph ph-trash" aria-hidden="true"></i> Xóa đề</button><input hidden type=file id="progress" accept=".json"></div></details><div class="hint" id="progStatus" role="status"></div>`;
+    <details class="deck-tools"><summary>Tệp đề và tiến độ</summary><div class="row mini"><button class="btn" id="printExam"><i class="ph ph-file-text" aria-hidden="true"></i> In đề / PDF</button><button class="btn" id="exportDeck"><i class="ph ph-download-simple" aria-hidden="true"></i> Xuất JSON</button><button class="btn" id="imp"><i class="ph ph-file-arrow-up" aria-hidden="true"></i> Nạp tiến độ</button>${S?'<button class="btn" id="exp"><i class="ph ph-floppy-disk" aria-hidden="true"></i> Lưu tiến độ</button>':''}<input hidden type=file id="progress" accept=".json"></div></details><div class="hint" id="progStatus" role="status"></div>`;
   $('#printExam').onclick=()=>printDialog(false);
   $('#exportDeck').onclick=exportClean;
   $('#course').onchange=e=>{p.folder=e.target.value;persist([['packs',active,p]]);folderFilter='*';$('#folderFilter').value='*';drawLibrary()};
@@ -3247,34 +3266,62 @@ function drawQuestion(){
     var fi=$('#fillInput');if(fi){fi.focus({preventScroll:true});try{fi.setSelectionRange(fi.value.length,fi.value.length)}catch(e){}}
   }
 }
-function navClass(position,practice){
-  const qi=S.order[position], classes=[];
-  if(position===S.i) classes.push('cur');
-  if(S.ans[qi]!==undefined) classes.push(practice?(isRight(qi)?'ok':'bad'):'done');
-  if(S.flags[qi]) classes.push('flag');
-  return classes.join(' ');
+function navState(qi,practice){
+  if(S.ans[qi]===undefined)return 'na';
+  return !practice?'done':isRight(qi)?'ok':'bad';
 }
-let navSide, navOrder, navPosition, navButtons;
+function navClass(position,state){
+  return [position===S.i?'cur':'',state,S.flags[S.order[position]]?'flag':''].filter(Boolean).join(' ');
+}
+let navSide, navOrder, navPosition, navButtons, navCounts, navScrollFrame;
 function keepActiveQuestionVisible(){
-  const button=navButtons?.[S.i];
-  if(!button||!navSide.clientHeight)return;
-  const row=button.getBoundingClientRect(),panel=navSide.getBoundingClientRect();
-  if(row.top<panel.top||row.bottom>panel.bottom)navSide.scrollTop+=row.top-panel.top-navSide.clientHeight/3;
+  cancelAnimationFrame(navScrollFrame);
+  navScrollFrame=requestAnimationFrame(()=>{
+    if(document.body.dataset.view!=='test'||!navSide?.isConnected)return;
+    const button=navButtons?.[S.i],scroller=$('.nav-grid-scroll',navSide);
+    if(!button||!scroller?.clientHeight)return;
+    const row=button.getBoundingClientRect(),panel=scroller.getBoundingClientRect();
+    if(row.top<panel.top+2||row.bottom>panel.bottom-2)scroller.scrollTop+=row.top-panel.top-scroller.clientHeight/3;
+  });
 }
 function drawNav(){
-  const practice=S.cfg.mode==='practice', side=$('#side');
+  const practice=S.cfg.mode==='practice',side=$('#side');
   if(navSide===side && navOrder===S.order){
-    navButtons[navPosition].className=navClass(navPosition,practice);
-    if(navPosition!==S.i) navButtons[S.i].className=navClass(S.i,practice);
-    if(navPosition!==S.i)keepActiveQuestionVisible();
+    for(const position of new Set([navPosition,S.i])){
+      const button=navButtons[position],state=navState(S.order[position],practice),previous=button.dataset.state;
+      if(previous!==state){
+        navCounts[previous]--;
+        navCounts[state]++;
+        button.dataset.state=state;
+      }
+      button.className=navClass(position,state);
+      if(position===S.i)button.setAttribute('aria-current','step');
+      else button.removeAttribute('aria-current');
+    }
+    if(navPosition!==S.i){
+      $('#navPosition').textContent='Câu '+(S.i+1)+' / '+S.order.length;
+      keepActiveQuestionVisible();
+    }
     navPosition=S.i;
+    updateMiniNav();
     return;
   }
-  side.innerHTML='<div class="side-h"><strong>Danh sách câu'+(S.batch?' · Phần '+(S.batch.chunkIndex+1)+'/'+S.batch.chunks.length:'')+'</strong><button class="btn x" id="closeNav">Đóng</button></div><button class="btn next-unanswered" id="nextUnanswered" type="button">Câu chưa làm tiếp theo</button><div class="grid">'+
-  S.order.map((_,pos)=>'<button class="'+navClass(pos,practice)+'" data-go="'+pos+'" aria-label="Câu '+(pos+1)+'">'+(pos+1)+'</button>').join('')+'</div><div class="legend">'+
-  (practice?'<span><i class="l-ok"></i>Đúng</span><span><i class="l-bad"></i>Sai</span>':'<span><i class="l-done"></i>Đã trả lời</span>')+ 
-  '<span><i></i>Chưa làm</span><span><i class="l-flag"></i>Đánh dấu</span>'+
-  '<button id="shortcutHelp" class="btn" type="button" aria-label="Phím tắt" title="Phím tắt">⌨</button></div>';
+  navCounts={ok:0,bad:0,done:0,na:0};
+  const grid=S.order.map((qi,pos)=>{
+    const state=navState(qi,practice);
+    navCounts[state]++;
+    return '<button class="'+navClass(pos,state)+'" data-go="'+pos+'" data-state="'+state+'" aria-label="Câu '+(pos+1)+'"'+
+      (pos===S.i?' aria-current="step"':'')+'>'+(pos+1)+'</button>';
+  }).join('');
+  side.innerHTML='<div class="side-h"><strong>Danh sách câu'+(S.batch?' · Phần '+(S.batch.chunkIndex+1)+'/'+S.batch.chunks.length:'')+'</strong><button class="btn x" id="closeNav">Đóng</button></div>'+
+    '<div class="nav-progress"><div class="row"><strong id="navPosition">Câu '+(S.i+1)+' / '+S.order.length+'</strong><small id="navProgressText"></small></div>'+
+    '<progress id="navProgress" aria-label="Số câu đã làm trong phần này" max="'+S.order.length+'" value="0"></progress></div>'+
+    '<div class="legend nav-status">'+(practice?'<span><i class="l-ok"></i><span id="navCorrect"></span> đúng</span><span><i class="l-bad"></i><span id="navWrong"></span> sai</span>':
+    '<span><i class="l-done"></i><span id="navAnswered"></span> đã làm</span>')+
+    '<span><i></i><span id="navRemaining"></span> còn lại</span><span><i class="l-flag"></i>Đánh dấu</span>'+
+    '<button id="shortcutHelp" class="btn" type="button" aria-label="Phím tắt" title="Phím tắt">⌨</button></div>'+
+    '<button class="btn next-unanswered" id="nextUnanswered" type="button">Đến câu chưa làm tiếp theo</button>'+
+    '<div class="nav-grid-scroll"><div class="grid">'+grid+'</div></div>';
   $('#shortcutHelp').onclick=()=>{
     openModal('<h2 id="shortcutTitle">Phím tắt</h2><ul class="shortcut-list">'+
       '<li>1–9 hoặc A–I để chọn đáp án</li><li>Enter để kiểm tra hoặc tiếp tục</li>'+
@@ -3289,12 +3336,24 @@ function drawNav(){
   navOrder=S.order;
   navButtons=many('[data-go]',side);
   navPosition=S.i;
+  updateMiniNav();
+  keepActiveQuestionVisible();
+}
+function updateMiniNav(){
+  const remaining=navCounts.na,total=S.order.length,answered=total-remaining;
+  $('#navProgress').value=answered;
+  $('#navProgressText').textContent=answered+' / '+total+' đã làm';
+  $('#navRemaining').textContent=remaining;
+  if(S.cfg.mode==='practice'){
+    $('#navCorrect').textContent=navCounts.ok;
+    $('#navWrong').textContent=navCounts.bad;
+  }else $('#navAnswered').textContent=answered;
+  const jump=$('#nextUnanswered');
+  jump.disabled=remaining===0;
+  jump.textContent=remaining===0?'Đã làm hết phần này':'Đến câu chưa làm tiếp theo';
 }
 function drawTop(){
-  var n=Object.keys(S.ans).length,t=S.order.length,doneBefore=0,total=t;
-  const jump=$('#nextUnanswered');
-  jump.disabled=n>=t;
-  jump.textContent=n>=t?'Đã làm hết phần này':'Câu chưa làm tiếp theo · '+(t-n);
+  var t=S.order.length,n=t-navCounts.na,doneBefore=0,total=t;
   if(S.batch){S.batch.results.forEach(function(r,i){if(i<S.batch.chunkIndex&&r)doneBefore+=r.c+r.w});total=S.batch.chunks.reduce(function(sum,chunk){return sum+chunk.length},0)}
   $('#pbar').style.width=((doneBefore+n)/total*100)+'%';$('#ptxt').textContent=S.batch?'Đã làm '+(doneBefore+n)+'/'+total:'Đã làm '+n+'/'+t;
 }
