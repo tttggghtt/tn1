@@ -1931,12 +1931,24 @@ body[data-view=test][data-study=zen] #top :is(.prog,#pause){display:none}
 .deck-tile{position:relative;min-width:0}
 .deck-tile .deck{width:100%;height:100%}
 .deck-tile .deck > small:first-child{padding-inline-end:32px}
-.deck-edit{position:absolute;inset-block-start:10px;inset-inline-end:10px;z-index:1;width:36px;min-height:36px;padding:0;justify-content:center;border-color:transparent;border-radius:10px;color:var(--muted);background:transparent}
-.deck-edit:is(:hover,:focus-visible){color:var(--ink);border-color:var(--line);background:var(--paper)}
+#sharedCatalog{border-color:var(--accent);background:var(--accent-soft)}
+#sharedCatalog:hover{border-color:var(--accent);background:var(--raised)}
+.deck-menu{position:absolute;inset-block-start:10px;inset-inline-end:10px;z-index:1}
+.deck-tile:has(.deck-menu[open]){z-index:4}
+.deck-edit{list-style:none;width:36px;min-height:36px;padding:0;justify-content:center;border-color:transparent;border-radius:10px;color:var(--muted);background:transparent}
+.deck-edit::-webkit-details-marker{display:none}
+.deck-menu[open]>.deck-edit,.deck-edit:is(:hover,:focus-visible){color:var(--ink);border-color:var(--line);background:var(--paper)}
 .deck-edit-mark{position:relative;width:19px;height:19px;display:inline-block}
 .deck-edit-mark::before{content:"";position:absolute;inset:2px 5px 1px 1px;border:1.4px solid currentColor;border-radius:3px}
 .deck-edit-mark .ph{position:absolute;inset-block-start:-1px;inset-inline-end:-2px;width:15px;height:15px}
-@media(pointer:coarse){.deck-edit{width:44px;min-height:44px;inset-block-start:6px;inset-inline-end:6px}}
+.deck-menu-actions{position:absolute;inset-block-start:calc(100% + 4px);inset-inline-end:0;min-width:150px;padding:4px;display:grid;gap:2px;background:var(--paper);border:1px solid var(--line);border-radius:11px;box-shadow:var(--shadow-md)}
+.deck-menu-actions .btn{justify-content:flex-start;min-height:36px;padding:6px 9px;border:0;border-radius:7px;background:transparent;white-space:nowrap}
+.deck-menu-actions .btn:hover{background:var(--raised)}
+@media(pointer:coarse){
+  .deck-menu{inset-block-start:6px;inset-inline-end:6px}
+  .deck-edit,.deck-menu-actions .btn{min-height:44px}
+  .deck-edit{width:44px}
+}
 </style>
 </head>
 <body data-view="start">
@@ -2839,13 +2851,29 @@ function drawLibrary(){
   const list=[...packs].filter(([id,p])=>(folderFilter==='*'||folderFilter===(p.folder||''))&&nFold(packDisplayTitle(p)+' '+p.title).includes(term));
   $('#library').innerHTML=list.map(([id,p])=>{
     const pct=progress(id,p),score=sessions.get(id)?.lastScore;
-    const label=esc('Đổi tên đề '+packDisplayTitle(p));
+    const label=esc('Thao tác cho đề '+packDisplayTitle(p));
     return `<div class="deck-tile"><button type="button" class="deck" data-deck="${esc(id)}" aria-pressed="${id===active}"><small>${esc(nFolderById(p.folder)?.name||'Chưa phân loại')} · ${p.questions.length} câu</small><b>${esc(packDisplayTitle(p))}</b><div class="bar"><i style="width:${pct}%"></i></div><small>${pct}% đã làm · ${typeof score==='number'?score.toFixed(1)+'/10':'Chưa có điểm'}${p.warnings.length?' · ⚠ '+p.warnings.length:''}</small></button>
-    <button type="button" class="btn deck-edit" data-rename-deck="${esc(id)}" title="Đổi tên đề" aria-label="${label}"><span class="deck-edit-mark" aria-hidden="true"><i class="ph ph-pencil-simple"></i></span></button></div>`
+    <details class="deck-menu" data-deck-menu="${esc(id)}">
+      <summary class="btn deck-edit" title="Thao tác với đề" aria-label="${label}"><span class="deck-edit-mark" aria-hidden="true"><i class="ph ph-pencil-simple"></i></span></summary>
+      <div class="deck-menu-actions">
+        <button type="button" class="btn" data-deck-action="rename"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Đổi tên</button>
+        <button type="button" class="btn" data-deck-action="move"><i class="ph ph-folder-simple" aria-hidden="true"></i> Chuyển môn</button>
+      </div>
+    </details></div>`
   }).join('')||`<div class="empty">${packs.size?'Không tìm thấy đề phù hợp.':'Kéo thả một hoặc nhiều file .json vào đây.'}</div>`;
   $('#library').onclick=e=>{
-    const rename=e.target.closest('[data-rename-deck]');
-    if(rename){renamePersonalDeck(rename.dataset.renameDeck);return}
+    const menu=e.target.closest('.deck-menu');
+    if(menu){
+      for(const other of many('.deck-menu[open]'))if(other!==menu)other.open=false;
+      const action=e.target.closest('[data-deck-action]')?.dataset.deckAction;
+      if(action){
+        menu.open=false;
+        const id=menu.dataset.deckMenu;
+        if(action==='rename')renamePersonalDeck(id);
+        else movePersonalDeck(id);
+      }
+      return;
+    }
     let b=e.target.closest('[data-deck]');if(b){selectPack(b.dataset.deck);drawLibrary();configure();if(innerWidth<850)$('#setup').scrollIntoView({block:'start'})}}
 }
 let removedDeck;
@@ -2945,6 +2973,45 @@ function readStartCfg(){
 }
 function eligible(c){
   return DATA.flatMap((q,i)=>(!c.groups||c.groups.includes(q.group))&&(!c.levels?(!c.scope||c.scope==='all'||q.type===+c.scope):c.levels.includes(String(q.type)))&&(!c.kinds||c.kinds.includes(qKind(q)))&&(!c.onlyWeak||weak(q))?[i]:[])
+}
+document.addEventListener('click',event=>{
+  if(!event.target.closest('.deck-menu')){
+    for(const menu of many('.deck-menu[open]'))menu.open=false;
+  }
+});
+function movePersonalDeck(id){
+  const pack=packs.get(id);
+  openModal('<h3 id="moveDeckTitle">Chuyển môn</h3><p class="hint">'+esc(packDisplayTitle(pack))+'</p>'+
+    '<form id="moveDeckForm"><label for="moveDeckSubject">Chọn môn học</label>'+
+    '<select id="moveDeckSubject">'+folders(pack.folder||'')+'</select>'+
+    '<p class="ask-err" id="moveDeckError" role="alert"></p>'+
+    '<div class="btns"><button type="button" class="btn" id="moveDeckCancel">Hủy</button>'+
+    '<button type="submit" class="btn primary" id="moveDeckSave">Lưu</button></div></form>');
+  const form=$('#moveDeckForm'),select=$('#moveDeckSubject'),saveButton=$('#moveDeckSave');
+  form.dataset.renamePack=id;
+  form.closest('[role="dialog"]')?.setAttribute('aria-labelledby','moveDeckTitle');
+  $('#moveDeckCancel').onclick=closeModal;
+  select.focus();
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    if(saveButton.disabled)return;
+    const folder=select.value;
+    if(folder===(pack.folder||'')){closeModal();return}
+    saveButton.disabled=true;
+    const updated={...packs.get(id),folder};
+    try{
+      await db.write([['packs',id,updated]]);
+      packs.set(id,updated);
+      if(document.body.dataset.view==='start'){
+        if(active===id)$('#course').value=folder;
+        drawLibrary();
+      }
+      if(form.isConnected)closeModal();
+    }catch(error){
+      if(form.isConnected){saveButton.disabled=false;$('#moveDeckError').textContent='Chưa chuyển môn được. Hãy thử lại.'}
+      else warn(error);
+    }
+  };
 }
 function renamePersonalDeck(id){
   const pack=packs.get(id);
@@ -3083,6 +3150,10 @@ window.addEventListener('pagehide',suspend);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();else tick()});
 document.addEventListener('keydown',e=>{
   if(ui.modal){if(e.key==='Escape')closeModal();return}
+  if(e.key==='Escape'){
+    const menu=$('.deck-menu[open]');
+    if(menu){menu.open=false;$('summary',menu).focus();return}
+  }
   if(document.body.dataset.view==='test'&&document.body.dataset.study!=='zen'&&!e.repeat&&!e.isComposing&&(e.key==='Escape'&&$('#pad')||e.key==='`'&&!e.target.closest('#scratch'))){e.preventDefault();togglePad();return}
   if(document.body.dataset.view!=='test'||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.repeat||e.defaultPrevented||e.target.closest('input,textarea,select,[contenteditable]'))return;
   const k=e.key.toLowerCase(),i=S.order[S.i],q=DATA[i],pos=Math.max('abcdefghi'.indexOf(k),'123456789'.indexOf(k));
@@ -3478,10 +3549,10 @@ function toggleFlag(){
 function go(i){clearTimeout(autoId);if(i<0)return;if(i>=S.order.length){openSubmit();return}ui.navDir=i>S.i?'next':(i<S.i?'prev':'');freeze();stamp=performance.now();S.i=i;save();drawQuestion();drawNav();window.scrollTo(0,0)}
 /* ---------- hộp thoại ---------- */
 function openModal(html){ui.modal=true;var m=$('#modal');m.innerHTML='<div class="scrim2"><div class="dlg" role="dialog" aria-modal="true">'+html+'</div></div>';m.hidden=false;var b=m.querySelector('.btn.primary')||m.querySelector('.btn');if(b)b.focus()}
-function closeModal(){const closingTheme=!!$('#themeChooser'),closingShortcuts=!!$('#shortcutTitle'),renameId=$('#askIn')?.dataset.renamePack;if(ui.paused){ui.paused=false;$('#view').inert=false;$('#view').classList.remove('paused');stamp=performance.now()}ui.modal=false;var m=$('#modal');m.hidden=true;m.innerHTML='';
+function closeModal(){const closingTheme=!!$('#themeChooser'),closingShortcuts=!!$('#shortcutTitle'),renameId=$('#askIn')?.dataset.renamePack||$('#moveDeckForm')?.dataset.renamePack;if(ui.paused){ui.paused=false;$('#view').inert=false;$('#view').classList.remove('paused');stamp=performance.now()}ui.modal=false;var m=$('#modal');m.hidden=true;m.innerHTML='';
   if(closingTheme){theme();$('#theme')?.focus({preventScroll:true})}
   if(closingShortcuts)$('#shortcutHelp')?.focus({preventScroll:true});
-  if(renameId)($('[data-rename-deck="'+CSS.escape(renameId)+'"]')||$('#deckSearch'))?.focus({preventScroll:true});
+  if(renameId)($('[data-deck-menu="'+CSS.escape(renameId)+'"] summary')||$('#deckSearch'))?.focus({preventScroll:true});
 }
 function openSubmit(){clearTimeout(autoId);
   var t=S.order.length,n=Object.keys(S.ans).length,un=t-n,fl=S.order.filter(function(qi){return S.flags[qi]}).length;
