@@ -11,6 +11,8 @@ let visibleFiles = [];
 let trashFiles = [];
 let activityPage = 1;
 let activityRead = 0;
+let activityData;
+let previewRead = 0;
 let library;
 let pendingPage = 1;
 let activeTab = 0;
@@ -65,12 +67,16 @@ function link(label, url) {
   return item;
 }
 
-function row(title, description, actions, badge) {
+function row(title, description, actions, badge, open) {
   const item = document.createElement("div");
   item.className = "row";
   const heading = document.createElement("div");
   heading.className = "item-title";
-  const strong = document.createElement("strong");
+  const strong = open ? button(title,open) : document.createElement("strong");
+  if (open) {
+    strong.className = "deck-title-link";
+    strong.title = "Xem nhanh bộ đề";
+  }
   strong.textContent = title;
   heading.append(strong);
   let tag;
@@ -143,6 +149,38 @@ function selectionState() {
   $("bulk-restore").disabled = !count;
 }
 
+function deckMetadata(deck, subject) {
+  const count = Number.isSafeInteger(deck.count) ? deck.count.toLocaleString("vi-VN") + " câu" : "";
+  const size = Number.isFinite(deck.size) ? (deck.size >= 1024 ** 2 ?
+    (deck.size / 1024 ** 2).toLocaleString("vi-VN",{maximumFractionDigits:1}) + " MB" :
+    Math.ceil(deck.size / 1024) + " KB") : "";
+  return [subject,count,deck.credit && "Credit " + deck.credit,size,deck.file].filter(Boolean).join(" · ");
+}
+
+async function showDeckPreview(deck) {
+  const dialog = $("deck-preview");
+  const read = ++previewRead;
+  $("preview-title").textContent = deck.title;
+  $("preview-meta").textContent = "";
+  $("preview-status").textContent = "Đang tải bản xem nhanh…";
+  $("preview-questions").replaceChildren();
+  dialog.showModal();
+  try {
+    const preview = await api("deck-preview?file=" + encodeURIComponent(deck.file));
+    if (read !== previewRead || !dialog.open) return;
+    $("preview-title").textContent = preview.title;
+    $("preview-meta").textContent = deckMetadata({...deck,...preview},"");
+    $("preview-status").textContent = preview.questions.length ? "Các câu đầu trong đề" : "Đề chưa có câu hỏi.";
+    for (const question of preview.questions) {
+      const item = document.createElement("li");
+      item.textContent = question || "Câu không có phần chữ để xem nhanh.";
+      $("preview-questions").append(item);
+    }
+  } catch (error) {
+    if (read === previewRead && dialog.open) $("preview-status").textContent = error.message;
+  }
+}
+
 function renderDecks() {
   if (!library) return;
   const names = new Map(library.subjects.map(subject => [subject.id,subject.title]));
@@ -153,17 +191,20 @@ function renderDecks() {
       (visibility.value === "all" || (visibility.value === "hidden") === deck.hidden) &&
       deck.searchText.includes(match);
   });
+  const sort = $("deck-sort").value;
+  decks.sort((a,b) => (sort === "title" ? 0 : (b[sort] ?? -1) - (a[sort] ?? -1)) ||
+    a.title.localeCompare(b.title,"vi",{numeric:true}));
   visibleFiles = decks.map(deck => deck.file);
   $("deck-results").textContent = `${decks.length} bộ đề khớp bộ lọc`;
   $("deck-list").replaceChildren(...decks.map(deck => selectDeck(row(deck.title,
-    [names.get(deck.subject) || "Chưa phân loại",deck.file].join(" · "),[
+    deckMetadata(deck,names.get(deck.subject) || "Chưa phân loại"),[
       ...(role === "admin" ? [button("Chuyển môn",() => chooseForDeck(deck))] : []),
       button(deck.hidden ? "Khôi phục hiển thị" : "Ẩn",() => edit({
         title:deck.hidden ? "Khôi phục hiển thị" : "Ẩn bộ đề",
         note:deck.title,
         submit:() => propose({action:deck.hidden ? "restore" : "hide",file:deck.file})
       }))
-    ],{label:deck.hidden ? "Đã ẩn" : "Công khai",muted:deck.hidden,side:true}),deck)));
+    ],{label:deck.hidden ? "Đã ẩn" : "Công khai",muted:deck.hidden,side:true},() => showDeckPreview(deck)),deck)));
   if (!decks.length) $("deck-list").append(empty("Không có bộ đề phù hợp."));
   selectionState();
 }
@@ -173,12 +214,11 @@ function renderTrash() {
   const names = new Map(library.subjects.map(subject => [subject.id,subject.title]));
   trashFiles = decks.map(deck => deck.file);
   const items = decks.map(deck => {
-    const item = row(deck.title,[names.get(deck.subject) || "Chưa phân loại",
-      deck.hidden ? "Sẽ về danh sách đã ẩn" : "Sẽ hiện trong kho"].join(" · "),
+    const item = row(deck.title,deckMetadata(deck,deck.hidden ? "Sẽ về danh sách đã ẩn" : "Sẽ hiện trong kho"),
       role === "admin" ? [button("Khôi phục",() => edit({
         title:"Khôi phục bộ đề",note:deck.title,
         submit:() => propose({action:"restore-trash",files:[deck.file]})
-      }))] : []);
+      }))] : [],null,() => showDeckPreview(deck));
     return role === "admin" ? selectDeck(item,deck) : item;
   });
   $("trash-list").replaceChildren(...(items.length ? items : [empty("Thùng rác trống.")]));
@@ -212,18 +252,31 @@ async function loadActivity(page = 1) {
   const {changes,reports,more} = await api("activity?page=" + page);
   if (read !== activityRead) return;
   activityPage = page;
+  activityData = {changes,reports,more};
+  renderActivity();
+}
+
+function renderActivity() {
+  if (!activityData) return;
+  const {changes,reports,more} = activityData;
+  const page = activityPage;
+  const term = searchKey($("activity-filter").value);
+  const status = $("activity-status").value;
   const labels = {open:"Đang mở",closed:"Đã đóng",merged:"Đã merge"};
-  const rows = changes.map(change => row(change.title,
+  const filtered = changes.filter(change => (!status || status === change.status) &&
+    searchKey([change.title,change.actor,change.number].join(" ")).includes(term));
+  const rows = filtered.map(change => row(change.title,
     [change.actor || "Không rõ tài khoản",new Date(change.createdAt).toLocaleString("vi-VN")].join(" · "),
     [link(`PR #${change.number}`,change.url)],{label:labels[change.status] || "Chưa rõ",muted:change.status !== "merged"}));
-  $("activity-list").replaceChildren(...(rows.length ? rows : [empty("Trang này chưa có thao tác quản trị.")]));
+  $("activity-list").replaceChildren(...(rows.length ? rows : [empty("Trang này không có thao tác phù hợp.")]));
   $("activity-pagination").hidden = page === 1 && !more;
   $("activity-prev").disabled = page === 1;
   $("activity-next").disabled = !more;
   $("activity-page").textContent = `Trang ${page}`;
   $("closed-heading").hidden = $("closed-list").hidden = page !== 1;
   const titles = new Map(library.decks.map(deck => [deck.file,deck.title]));
-  const closed = reports.map(report => row("Đóng yêu cầu gỡ · " + (titles.get(report.file) || report.file),
+  const filteredReports = reports.filter(report => searchKey([report.closed_by,report.file,titles.get(report.file)].join(" ")).includes(term));
+  const closed = filteredReports.map(report => row("Đóng yêu cầu gỡ · " + (titles.get(report.file) || report.file),
     [report.closed_by,new Date(report.closed_at).toLocaleString("vi-VN")].join(" · "),[]));
   $("closed-list").replaceChildren(...(closed.length ? closed : [empty("Chưa có yêu cầu nào đã đóng.")]));
 }
@@ -262,7 +315,7 @@ async function loadLibrary() {
   $("count-public").textContent = counts.public;
   $("count-hidden").textContent = counts.hidden;
   $("count-subjects").textContent = library.subjects.length;
-  for (const deck of library.decks) deck.searchText = searchKey(deck.title + " " + deck.file);
+  for (const deck of library.decks) deck.searchText = searchKey([deck.title,deck.file,deck.credit].join(" "));
   renderSubjects();
   renderDecks();
   renderTrash();
@@ -456,6 +509,9 @@ search.addEventListener("input",() => {
 });
 subjectFilter.addEventListener("change",filterDecks);
 visibility.addEventListener("change",filterDecks);
+$("deck-sort").addEventListener("change",renderDecks);
+$("activity-filter").addEventListener("input",renderActivity);
+$("activity-status").addEventListener("change",renderActivity);
 bindSelection("deck-list","select-visible",() => visibleFiles);
 bindSelection("trash-list","select-trash",() => trashFiles);
 $("bulk-hide").onclick = () => bulk("bulk-hide","Ẩn các bộ đề đã chọn");

@@ -47,10 +47,14 @@
               <div class="actions"><button type="button" id="refresh-library">Tải lại</button><button type="button" id="upload" class="primary">＋ Thêm bộ đề</button></div>
             </div>
             <div class="toolbar">
-              <label>Tìm bộ đề<input id="search" type="search" placeholder="Tên đề hoặc tên file"></label>
+              <label>Tìm bộ đề<input id="search" type="search" placeholder="Tên đề, tên file hoặc credit"></label>
               <label>Môn học<select id="subject-filter"></select></label>
               <label>Hiển thị<select id="visibility"><option value="visible">Đang hiện</option><option value="hidden">Đã ẩn</option><option value="all">Tất cả</option></select></label>
             </div>
+            <details class="list-options">
+              <summary>Tùy chọn danh sách</summary>
+              <label>Sắp xếp<select id="deck-sort"><option value="title">Theo tên đề</option><option value="count">Nhiều câu nhất</option><option value="size">Dung lượng lớn nhất</option></select></label>
+            </details>
             <div class="actions bulk-tools" id="library-bulk">
               <label class="check-label"><input type="checkbox" id="select-visible"> Chọn các đề đang lọc</label>
               <span id="selected-count" aria-live="polite"></span>
@@ -95,6 +99,10 @@
         </section>
         <section class="panel" id="activity" role="tabpanel" aria-labelledby="activity-tab" hidden>
           <div class="toolbar pending-tools"><h2>Thay đổi kho đề</h2><button type="button" id="refresh-activity">Tải lại</button></div>
+          <div class="activity-filters">
+            <label>Lọc nhật ký trên trang này<input id="activity-filter" type="search" placeholder="Tên người thao tác, nội dung hoặc số PR"></label>
+            <label>Trạng thái PR<select id="activity-status"><option value="">Tất cả</option><option value="open">Đang mở</option><option value="merged">Đã merge</option><option value="closed">Đã đóng</option></select></label>
+          </div>
           <div id="activity-list" class="rows"></div>
           <div class="actions pagination" id="activity-pagination" hidden>
             <button type="button" id="activity-prev">Trang trước</button>
@@ -108,6 +116,13 @@
     </main>
   </div>
 
+  <dialog id="deck-preview" aria-labelledby="preview-title">
+    <h2 id="preview-title">Xem nhanh bộ đề</h2>
+    <p id="preview-meta" class="item-title"></p>
+    <p id="preview-status" role="status"></p>
+    <ol id="preview-questions"></ol>
+    <form method="dialog" class="actions dialog-actions"><button type="submit" autofocus>Đóng</button></form>
+  </dialog>
   <dialog id="editor" aria-labelledby="editor-title">
     <form id="edit-form">
       <h2 id="editor-title"></h2>
