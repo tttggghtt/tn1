@@ -1,4 +1,4 @@
-import { MAX_REQUEST_BYTES, QuizSizeError, parseQuiz } from "../site/quiz-schema.js";
+import { MAX_QUIZ_BYTES, MAX_REQUEST_BYTES, QuizSizeError, parseQuiz } from "../site/quiz-schema.js";
 import { AdminError, adminHeaders, beginLogin, finishLogin, endSession, requireSession } from "./admin-auth.js";
 import { GitHubError, gitHubClient, validRepository } from "./github.js";
 import { QUIZ_FILE, publishedQuizzes, openReports, closeReport, closedReports } from "./reports.js";
@@ -79,6 +79,27 @@ async function bankFiles(github, treeSha) {
   if (bank.truncated) throw new AdminError(422,"Danh mục GitHub quá lớn để tải đầy đủ.");
   return bank.tree.filter(item => item.type === "blob" && ["100644","100755"].includes(item.mode) &&
     item.path !== "catalog.json" && QUIZ_FILE.test(item.path));
+}
+
+async function quizPreview(github, file) {
+  const {tree} = await mainVersion(github);
+  const item = (await bankFiles(github,tree)).find(entry => entry.path === file);
+  if (!item || !sha.test(item.sha)) throw new AdminError(404,"Không tìm thấy bộ đề.");
+  if (item.size > MAX_QUIZ_BYTES) throw new AdminError(422,"Tệp đề quá lớn để xem nhanh.");
+  const blob = await github("/git/blobs/" + item.sha);
+  if (blob.encoding !== "base64" || !Number.isSafeInteger(blob.size) || blob.size > MAX_QUIZ_BYTES) {
+    throw new AdminError(422,"Không đọc được tệp đề.");
+  }
+  const binary = atob(blob.content);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  const quiz = JSON.parse(new TextDecoder().decode(bytes));
+  if (!Array.isArray(quiz?.questions)) throw new AdminError(422,"Tệp thiếu danh sách câu hỏi.");
+  const clip = (value, limit) => typeof value === "string" ? value.slice(0,limit) : "";
+  return {
+    title:clip(quiz.title,160) || file,credit:clip(quiz.credit,80),count:quiz.questions.length,
+    questions:quiz.questions.slice(0,3).map(question => clip(question?.question,800))
+  };
 }
 
 function baseEntry(path, value) {
@@ -283,11 +304,15 @@ export async function handleAdmin(request, env, limitedJson) {
       const published = new Map((publicItems || []).map(item => [item.file,item]));
       return json(200,{base:main,subjects:settings.subjects,decks:files.map(item => ({
         file:item.path,title:published.get(item.path)?.title || item.path,
+        size:item.size,count:published.get(item.path)?.count ?? null,credit:published.get(item.path)?.credit || "",
         subject:Object.hasOwn(settings.decks[item.path] || {},"subject") ? settings.decks[item.path].subject :
           published.get(item.path)?.subject ?? null,
         deleted:settings.decks[item.path]?.deleted === true,
         hidden:settings.decks[item.path]?.hidden === true
       }))});
+    }
+    if (request.method === "GET" && path === "/admin/api/deck-preview") {
+      return json(200,await quizPreview(github,requireFile(url.searchParams.get("file"))));
     }
     if (request.method === "GET" && path === "/admin/api/pending") return json(200,await pending(github,env.GITHUB_REPOSITORY,url));
     if (request.method === "GET" && path === "/admin/api/activity") return json(200,await activity(github,env,url));
