@@ -1927,6 +1927,9 @@ body[data-view=test][data-study=zen] #top :is(.prog,#pause){display:none}
 @media(max-width:900px){
   body[data-view=test].nav-open #side{display:flex;flex-direction:column;overflow:hidden}
 }
+.deck-title-row{display:flex;align-items:center;flex-wrap:wrap;gap:7px 10px}
+.deck-title-row h2{margin:0;overflow-wrap:anywhere}
+.deck-title-row #renameDeck{min-height:30px;padding:4px 9px;font-size:12px;white-space:nowrap}
 </style>
 </head>
 <body data-view="start">
@@ -2024,9 +2027,12 @@ function cleanNotes(o){
 }
 function signature(title,qs){return title+'\0'+qs.map(q=>q.stem+'\x01'+q.opts.join('\x01')+'\x01'+q.ans+'\x01'+q.type).join('\x02')}
 function idFor(title,qs){return 'p'+hashText(title+JSON.stringify(qs.map(toJSONQ)))+'-'+hashText(signature(title,qs))}
+function packDisplayTitle(pack){
+  return typeof pack?.displayTitle==='string'&&pack.displayTitle.trim()?pack.displayTitle:pack?.title||'';
+}
 function selectPack(id){
   let p=packs.get(id);active=p?id:'';
-  DATA=p?.questions||[];QUIZ_TITLE=p?.title||'';QUIZ_FILENAME=p?.filename||'';
+  DATA=p?.questions||[];QUIZ_TITLE=packDisplayTitle(p);QUIZ_FILENAME=p?.filename||'';
   QUIZ_SIGNATURE=p?signature(p.title,DATA):'';S=sessions.get(active)||null;
   document.title=(QUIZ_TITLE||'Tủ đề')+' · KMA'; savePrefs()
 }
@@ -2158,7 +2164,7 @@ function mergeDialog(){
   const ids=[...packs.keys()].sort((a,b)=>packs.get(a).title.localeCompare(packs.get(b).title,'vi',{numeric:true}));
   const rows=ids.map((id,i)=>{
     const p=packs.get(id);
-    return `<label><input type="checkbox" name="pickPack" value="${i}" ${folderFilter!=='*'&&folderFilter===p.folder&&!p.generated?'checked':''}><span>${esc(p.title)}<small>${esc(folderName(p.folder))} · ${p.questions.length} câu</small></span></label>`
+    return `<label><input type="checkbox" name="pickPack" value="${i}" ${folderFilter!=='*'&&folderFilter===p.folder&&!p.generated?'checked':''}><span>${esc(packDisplayTitle(p))}<small>${esc(folderName(p.folder))} · ${p.questions.length} câu</small></span></label>`
   }).join('');
   detailPopup('Gộp thành một đề',`<div class="pick-list">${rows}</div>
     <div class="hint" id="mergeCount"></div><label>Tên đề mới<input id="mergedTitle" maxlength="120" value="${esc(folderFilter==='*'?'Đề tổng hợp':folderName(folderFilter)+' · Tổng hợp')}"></label>
@@ -2823,10 +2829,10 @@ function progress(id,p){
 }
 function drawLibrary(){
   const term=nFold($('#deckSearch').value.toLowerCase().trim());
-  const list=[...packs].filter(([id,p])=>(folderFilter==='*'||folderFilter===(p.folder||''))&&nFold(p.title.toLowerCase()).includes(term));
+  const list=[...packs].filter(([id,p])=>(folderFilter==='*'||folderFilter===(p.folder||''))&&nFold(packDisplayTitle(p)+' '+p.title).includes(term));
   $('#library').innerHTML=list.map(([id,p])=>{
     const pct=progress(id,p),score=sessions.get(id)?.lastScore;
-    return `<button class="deck" data-deck="${esc(id)}" aria-pressed="${id===active}"><small>${esc(nFolderById(p.folder)?.name||'Chưa phân loại')} · ${p.questions.length} câu</small><b>${esc(p.title)}</b><div class="bar"><i style="width:${pct}%"></i></div><small>${pct}% đã làm · ${typeof score==='number'?score.toFixed(1)+'/10':'Chưa có điểm'}${p.warnings.length?' · ⚠ '+p.warnings.length:''}</small></button>`
+    return `<button class="deck" data-deck="${esc(id)}" aria-pressed="${id===active}"><small>${esc(nFolderById(p.folder)?.name||'Chưa phân loại')} · ${p.questions.length} câu</small><b>${esc(packDisplayTitle(p))}</b><div class="bar"><i style="width:${pct}%"></i></div><small>${pct}% đã làm · ${typeof score==='number'?score.toFixed(1)+'/10':'Chưa có điểm'}${p.warnings.length?' · ⚠ '+p.warnings.length:''}</small></button>`
   }).join('')||`<div class="empty">${packs.size?'Không tìm thấy đề phù hợp.':'Kéo thả một hoặc nhiều file .json vào đây.'}</div>`;
   $('#library').onclick=e=>{let b=e.target.closest('[data-deck]');if(b){selectPack(b.dataset.deck);drawLibrary();configure();if(innerWidth<850)$('#setup').scrollIntoView({block:'start'})}}
 }
@@ -2840,7 +2846,7 @@ function showStart(message){
   const recent=[...sessions].filter(([id,session])=>packs.has(id)&&!session.submitted)
     .sort((a,b)=>(b[1].lastTouched||b[1].startedAt)-(a[1].lastTouched||a[1].startedAt))[0];
   const recentPack=recent&&packs.get(recent[0]),recentSession=recent?.[1];
-  const resumeCard=recent?'<div class="panel row continue-study"><div class="sp"><strong>'+esc(recentPack.title)+'</strong>'+
+  const resumeCard=recent?'<div class="panel row continue-study" data-pack="'+esc(recent[0])+'"><div class="sp"><strong>'+esc(packDisplayTitle(recentPack))+'</strong>'+
     '<p class="hint">'+(recentSession.batch?'Phần '+(recentSession.batch.chunkIndex+1)+' · ':'')+'Câu '+(recentSession.i+1)+'/'+recentSession.order.length+
     ' · '+Object.keys(recentSession.ans).length+' đã làm · '+fmt(recentSession.elapsedMs||0)+'</p></div>'+
     '<button type="button" id="continueRecent" class="btn primary">Tiếp tục học →</button></div>':'';
@@ -2928,6 +2934,39 @@ function readStartCfg(){
 function eligible(c){
   return DATA.flatMap((q,i)=>(!c.groups||c.groups.includes(q.group))&&(!c.levels?(!c.scope||c.scope==='all'||q.type===+c.scope):c.levels.includes(String(q.type)))&&(!c.kinds||c.kinds.includes(qKind(q)))&&(!c.onlyWeak||weak(q))?[i]:[])
 }
+function renamePersonalDeck(id){
+  const pack=packs.get(id);
+  let saving=false;
+  nAsk('Đổi tên đề','Tên mới',packDisplayTitle(pack),'Lưu',async value=>{
+    if(saving)return;
+    if(/[\p{Cc}\p{Cf}]/u.test(value)){nAskErr('Tên đề chứa ký tự không hợp lệ.');return}
+    if(value===packDisplayTitle(pack)){closeModal();$('#renameDeck')?.focus();return}
+    const input=$('#askIn'),submit=$('#askOk');
+    saving=true;
+    submit.disabled=true;
+    const updated={...pack};
+    if(value===pack.title)delete updated.displayTitle;
+    else updated.displayTitle=value;
+    try{
+      await db.write([['packs',id,updated]]);
+      packs.set(id,updated);
+      if(active===id){
+        QUIZ_TITLE=packDisplayTitle(updated);
+        document.title=QUIZ_TITLE+' · KMA';
+      }
+      if(document.body.dataset.view==='start'){
+        if(active===id)$('#setupDeckTitle').textContent=packDisplayTitle(updated);
+        const recent=$('.continue-study');
+        if(recent?.dataset.pack===id)$('strong',recent).textContent=packDisplayTitle(updated);
+        drawLibrary();
+      }
+      if(input.isConnected){closeModal();$('#renameDeck')?.focus({preventScroll:true})}
+    }catch(error){
+      if(input.isConnected){submit.disabled=false;nAskErr('Chưa lưu được tên mới. Hãy thử lại.')}
+      else warn(error);
+    }finally{saving=false}
+  },160);
+}
 function configure(){
   let el=$('#setup'),p=packs.get(active);
   if(!p){
@@ -2944,7 +2983,7 @@ function configure(){
   const grpSection=groups.length>1
     ?checkboxes('Lọc theo chủ đề','grp',groups.map(g=>[g,g,groupCounts.get(g)]),'Nhóm/chương lấy từ trường <code>group</code> trong file đề. Bỏ chọn để luyện riêng một vài phần.')
     :`<div class="topic-single"><span class="ts-lab"><i class="ph ph-info" aria-hidden="true"></i> Chủ đề:</span><span>Tất cả <b>${DATA.length} câu</b> thuộc <b>${esc(groups[0]||'Chưa phân nhóm')}</b></span><input name="grp" type="checkbox" checked hidden value="${esc(groups[0]||'Chưa phân nhóm')}"></div>`;
-  el.innerHTML=`<div class="setup-head"><div class="setup-title"><span class="eyebrow">Cấu hình lượt làm</span><h2>${esc(p.title)}</h2></div><div class="deck-head-actions"><label class="course-pick"><span>Môn học</span><select id="course" aria-label="Chuyển môn">${folders(p.folder)}</select></label><button type="button" class="btn danger" id="remove"><i class="ph ph-trash" aria-hidden="true"></i> Xóa đề</button></div></div>
+  el.innerHTML=`<div class="setup-head"><div class="setup-title"><span class="eyebrow">Cấu hình lượt làm</span><div class="deck-title-row"><h2 id="setupDeckTitle">${esc(packDisplayTitle(p))}</h2><button type="button" class="btn" id="renameDeck">Đổi tên</button></div></div><div class="deck-head-actions"><label class="course-pick"><span>Môn học</span><select id="course" aria-label="Chuyển môn">${folders(p.folder)}</select></label><button type="button" class="btn danger" id="remove"><i class="ph ph-trash" aria-hidden="true"></i> Xóa đề</button></div></div>
     ${p.warnings.length?`<details class="doctor"><summary>Kiểm định JSON · ${p.warnings.length} cảnh báo</summary>${p.warnings.map(esc).join('<br>')}</details>`:''}
     ${S?`<button class="btn wide" id="resume"><span>${S.submitted?'Xem lại kết quả gần nhất':'Tiếp tục bài đang làm · '+Object.keys(S.ans).length+'/'+S.order.length+' câu'}</span><i class="ph ph-arrow-right" aria-hidden="true"></i></button>`:''}
     <form id="cfg"><div class="settings"><label>Chế độ<select id="mode">${options([['practice','Luyện tập'],['exam','Thi thử']],PREFS.mode)}</select></label>
@@ -2963,6 +3002,7 @@ function configure(){
     </div></details>
     <button class="btn primary wide begin-btn" id="begin"></button></form>
     <details class="deck-tools"><summary>Tệp đề và tiến độ</summary><div class="row mini"><button class="btn" id="printExam"><i class="ph ph-file-text" aria-hidden="true"></i> In đề / PDF</button><button class="btn" id="exportDeck"><i class="ph ph-download-simple" aria-hidden="true"></i> Xuất JSON</button><button class="btn" id="imp"><i class="ph ph-file-arrow-up" aria-hidden="true"></i> Nạp tiến độ</button>${S?'<button class="btn" id="exp"><i class="ph ph-floppy-disk" aria-hidden="true"></i> Lưu tiến độ</button>':''}<input hidden type=file id="progress" accept=".json"></div></details><div class="hint" id="progStatus" role="status"></div>`;
+  $('#renameDeck').onclick=()=>renamePersonalDeck(active);
   $('#printExam').onclick=()=>printDialog(false);
   $('#exportDeck').onclick=exportClean;
   $('#course').onchange=e=>{p.folder=e.target.value;persist([['packs',active,p]]);folderFilter='*';$('#folderFilter').value='*';drawLibrary()};
@@ -4055,11 +4095,11 @@ function nDrawSide(){
 }
 
 /* ---------- Hộp thoại nhập tên ---------- */
-function nAsk(title,placeholder,value,okText,onOk){
-  openModal('<h3>'+title+'</h3><input type="text" id="askIn" class="txt-in" maxlength="60" autocomplete="off" spellcheck="false" placeholder="'+esc(placeholder)+'" value="'+esc(value)+'" aria-label="'+esc(title)+'">'+
+function nAsk(title,placeholder,value,okText,onOk,maxLength=60){
+  openModal('<h3>'+title+'</h3><input type="text" id="askIn" class="txt-in" maxlength="'+maxLength+'" autocomplete="off" spellcheck="false" placeholder="'+esc(placeholder)+'" value="'+esc(value)+'" aria-label="'+esc(title)+'">'+
     '<p class="ask-err" id="askErr" role="alert"></p><div class="btns"><button class="btn" id="askNo">Hủy</button><button class="btn primary" id="askOk">'+okText+'</button></div>');
   var inp=$('#askIn');inp.focus();inp.select();
-  function submit(){var v=inp.value.trim();if(!v){nAskErr('Hãy nhập tên.');return}onOk(v.slice(0,60))}
+  function submit(){var v=inp.value.trim();if(!v){nAskErr('Hãy nhập tên.');return}onOk(v.slice(0,maxLength))}
   $('#askNo').onclick=closeModal;$('#askOk').onclick=submit;
   inp.onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();submit()}};
 }
