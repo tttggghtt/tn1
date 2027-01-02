@@ -9,12 +9,12 @@
       "title": "Mạng máy tính"
     },
     {
-      "id": "cslttt",
-      "title": "Cơ sở lý thuyết thông tin"
-    },
-    {
       "id": "mon-7d8ca278-9837-458d-b850-07edd4c1795f",
       "title": "Lý thuyết cơ sở dữ liệu"
+    },
+    {
+      "id": "cslttt",
+      "title": "Cơ sở lý thuyết thông tin"
     }
   ],
   "decks": {
