@@ -1864,6 +1864,9 @@ html[data-palette="light"] { --co-info: #256f94; --co-imp: #c85a32; }
 #studyLayoutSelect,.mobile-flag{display:none}
 #qwrap > .card{animation:none}
 .test-actions{border-top:1px solid var(--line);padding-top:12px;margin-top:16px}
+@media(min-width:641px){
+  .test-actions{position:sticky;top:calc(65px + env(safe-area-inset-top));z-index:2;padding-block:8px;background:var(--paper)}
+}
 #qwrap .question-meta{margin-bottom:14px;gap:6px 9px}
 .question-meta .question-level{margin:0;padding:3px 7px;font-size:11px}
 #qwrap .study-controls{margin-left:auto;gap:4px}
@@ -3050,7 +3053,7 @@ function showTest(){
     '<button type="button" class="btn" data-act="prev"><i class="ph ph-arrow-left" aria-hidden="true"></i> Câu trước</button>'+
     '<button type="button" class="btn flagbtn mobile-flag" data-act="flag" aria-pressed="false"><i class="ph ph-flag" aria-hidden="true"></i> <span class="flag-label">Đánh dấu</span></button>'+
     '<button type="button" class="btn" data-act="next"><span>Câu tiếp</span> <i class="ph ph-arrow-right" aria-hidden="true"></i></button>'+
-    '</div></article></section><aside class="side" id="side" aria-label="Danh sách câu hỏi"></aside></div>';
+    '</div><div id="answerDetails"></div></article></section><aside class="side" id="side" aria-label="Danh sách câu hỏi"></aside></div>';
   $('#home').onclick=function(){save();showStart()};$('#exp').onclick=exportProgress;$('#sub').onclick=openSubmit;$('#navt').onclick=function(){document.body.classList.add('nav-open')};
   $('#qwrap').onclick=function(e){
     var o=e.target.closest('.opt[data-o]');if(o&&!o.hasAttribute('data-static')){if(e.shiftKey&&document.body.dataset.study!=='zen')guess(true);choose(+o.dataset.o);return}
@@ -3118,7 +3121,8 @@ function drawQuestion(){
   content.innerHTML='<div class="meta question-meta"><span class="qno">Câu '+(S.i+1)+'<small>/'+S.order.length+'</small></span>'+
     '<span class="question-level">'+questionLevel(q)+'</span></div>'+
     (q.group&&q.group!=='Chưa phân nhóm'?'<p class="group">'+esc(q.group)+' &nbsp;(câu '+q.n+' trong file gốc)</p>':'')+
-    qBody(q,false,false)+optsHTML(qi,locked,!locked)+ctl+fb+(locked&&document.body.dataset.study!=='zen'?explanationHTML(q):'');
+    qBody(q,false,false)+optsHTML(qi,locked,!locked)+ctl;
+  $('#answerDetails').innerHTML=locked&&document.body.dataset.study!=='zen'?fb+explanationHTML(q):'';
   const actions=$('.test-actions'),next=$('[data-act="next"]',actions);
   $('[data-act="prev"]',actions).disabled=S.i===0;
   next.classList.toggle('primary',last);
