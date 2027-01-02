@@ -164,6 +164,20 @@ async function showDeckPreview(deck) {
   $("preview-meta").textContent = "";
   $("preview-status").textContent = "Đang tải bản xem nhanh…";
   $("preview-questions").replaceChildren();
+  const titleButton = $("edit-deck-title"), fileButton = $("edit-deck-file");
+  titleButton.hidden = fileButton.hidden = role !== "admin";
+  titleButton.onclick = () => {
+    dialog.close();
+    edit({title:"Đổi tên hiển thị",name:deck.displayTitle || "",nameLabel:"Tên trong kho đề",nameLimit:160,nameRequired:false,
+      note:"Để trống để trở về tên trong JSON. Nội dung đề được giữ nguyên.",
+      submit:() => propose({action:"deck-title",file:deck.file,title:form.elements.title.value})});
+  };
+  fileButton.onclick = () => {
+    dialog.close();
+    edit({title:"Đổi tên file JSON",name:deck.file,nameLabel:"Tên file mới",nameLimit:69,
+      note:"Dùng chữ thường không dấu, số và dấu gạch ngang. Sau khi xuất bản, đường dẫn tải file sẽ đổi.",
+      submit:() => propose({action:"deck-rename",file:deck.file,name:form.elements.title.value.trim()})});
+  };
   dialog.showModal();
   try {
     const preview = await api("deck-preview?file=" + encodeURIComponent(deck.file));
@@ -188,7 +202,7 @@ function renderDecks() {
   const decks = library.decks.filter(deck => {
     const subject = deck.subject || "";
     return !deck.deleted && (subjectFilter.value === "all" || subjectFilter.value === subject) &&
-      (visibility.value === "all" || (visibility.value === "hidden") === deck.hidden) &&
+      (visibility.value === "all" || (visibility.value === "hidden") === (deck.hidden || deck.subjectHidden === true)) &&
       deck.searchText.includes(match);
   });
   const sort = $("deck-sort").value;
@@ -199,12 +213,12 @@ function renderDecks() {
   $("deck-list").replaceChildren(...decks.map(deck => selectDeck(row(deck.title,
     deckMetadata(deck,names.get(deck.subject) || "Chưa phân loại"),[
       ...(role === "admin" ? [button("Chuyển môn",() => chooseForDeck(deck))] : []),
-      button(deck.hidden ? "Khôi phục hiển thị" : "Ẩn",() => edit({
+      button(deck.hidden ? "Bỏ ẩn riêng" : deck.subjectHidden ? "Ẩn riêng" : "Ẩn",() => edit({
         title:deck.hidden ? "Khôi phục hiển thị" : "Ẩn bộ đề",
         note:deck.title,
         submit:() => propose({action:deck.hidden ? "restore" : "hide",file:deck.file})
       }))
-    ],{label:deck.hidden ? "Đã ẩn" : "Công khai",muted:deck.hidden,side:true},() => showDeckPreview(deck)),deck)));
+    ],{label:deck.hidden ? "Đã ẩn" : deck.subjectHidden ? "Môn đã ẩn" : "Công khai",muted:deck.hidden || deck.subjectHidden,side:true},() => showDeckPreview(deck)),deck)));
   if (!decks.length) $("deck-list").append(empty("Không có bộ đề phù hợp."));
   selectionState();
 }
@@ -214,7 +228,7 @@ function renderTrash() {
   const names = new Map(library.subjects.map(subject => [subject.id,subject.title]));
   trashFiles = decks.map(deck => deck.file);
   const items = decks.map(deck => {
-    const item = row(deck.title,deckMetadata(deck,deck.hidden ? "Sẽ về danh sách đã ẩn" : "Sẽ hiện trong kho"),
+    const item = row(deck.title,deckMetadata(deck,deck.hidden || deck.subjectHidden ? "Sẽ về danh sách đã ẩn" : "Sẽ hiện trong kho"),
       role === "admin" ? [button("Khôi phục",() => edit({
         title:"Khôi phục bộ đề",note:deck.title,
         submit:() => propose({action:"restore-trash",files:[deck.file]})
@@ -275,7 +289,7 @@ function renderActivity() {
   $("activity-page").textContent = `Trang ${page}`;
   $("closed-heading").hidden = $("closed-list").hidden = page !== 1;
   const titles = new Map(library.decks.map(deck => [deck.file,deck.title]));
-  const filteredReports = reports.filter(report => searchKey([report.closed_by,report.file,titles.get(report.file)].join(" ")).includes(term));
+  const filteredReports = reports.filter(report => searchKey([report.closed_by,report.file,titles.get(library.aliases?.[report.file] || report.file)].join(" ")).includes(term));
   const closed = filteredReports.map(report => row("Đóng yêu cầu gỡ · " + (titles.get(report.file) || report.file),
     [report.closed_by,new Date(report.closed_at).toLocaleString("vi-VN")].join(" · "),[]));
   $("closed-list").replaceChildren(...(closed.length ? closed : [empty("Chưa có yêu cầu nào đã đóng.")]));
@@ -289,6 +303,10 @@ function renderSubjects() {
     subjectFilter.value = previous;
   }
   subjectFilter.dataset.loaded = "true";
+  const totals = new Map();
+  for (const deck of library.decks) {
+    if (!deck.deleted && deck.subject) totals.set(deck.subject,(totals.get(deck.subject) || 0) + 1);
+  }
   const items = library.subjects.map((subject,index) => {
     const up = button("Lên",() => changeOrder(subject,-1));
     const down = button("Xuống",() => changeOrder(subject,1));
@@ -296,7 +314,12 @@ function renderSubjects() {
     down.disabled = index === library.subjects.length-1;
     up.setAttribute("aria-label",`Đưa môn ${subject.title} lên`);
     down.setAttribute("aria-label",`Đưa môn ${subject.title} xuống`);
-    return row(subject.title,"",[up,down,button("Đổi tên",() => edit({
+    const detail = (totals.get(subject.id) || 0) + " đề" + (subject.hidden ? " · Đã ẩn khỏi kho chung" : "");
+    return row(subject.title,detail,[up,down,button(subject.hidden ? "Hiện môn" : "Ẩn môn",() => edit({
+      title:subject.hidden ? "Hiện môn" : "Ẩn môn",
+      note:subject.hidden ? "Các đề của môn sẽ hiện lại theo trạng thái riêng của mỗi đề." : "Toàn bộ đề của môn sẽ được ẩn khỏi kho chung.",
+      submit:() => propose({action:subject.hidden ? "subject-show" : "subject-hide",subject:subject.id})
+    })),button("Đổi tên",() => edit({
       title:"Đổi tên môn", name:subject.title,
       submit:() => propose({action:"subject-rename",subject:subject.id,title:form.elements.title.value})
     })),button("Xóa môn",() => edit({
@@ -311,7 +334,7 @@ async function loadLibrary() {
   library = await api("library");
   selected.clear();
   const counts = {public:0,hidden:0};
-  for (const deck of library.decks) if (!deck.deleted) counts[deck.hidden ? "hidden" : "public"]++;
+  for (const deck of library.decks) if (!deck.deleted) counts[deck.hidden || deck.subjectHidden ? "hidden" : "public"]++;
   $("count-public").textContent = counts.public;
   $("count-hidden").textContent = counts.hidden;
   $("count-subjects").textContent = library.subjects.length;
@@ -341,14 +364,14 @@ async function loadReports() {
   const {enabled,reports,more} = await api("reports");
   const decks = new Map(library.decks.map(item => [item.file,item]));
   const items = reports.map(report => {
-    const deck = decks.get(report.file);
+    const deck = decks.get(library.aliases?.[report.file] || report.file);
     const actions = [button("Đóng yêu cầu",() => refresh(async () => {
       await api("report-close",{id:report.id});
       await loadReports();
     }))];
-    if (deck && !deck.hidden && !deck.deleted) actions.unshift(button(role === "admin" ? "Ẩn đề" : "Đề xuất ẩn đề",() => edit({
+    if (deck && !deck.hidden && !deck.subjectHidden && !deck.deleted) actions.unshift(button(role === "admin" ? "Ẩn đề" : "Đề xuất ẩn đề",() => edit({
       title:"Ẩn bộ đề",note:`${deck.title} · ${report.reason}`,
-      submit:() => propose({action:"hide",file:report.file})
+      submit:() => propose({action:"hide",file:deck.file})
     })));
     const date = new Date(report.created_at).toLocaleString("vi-VN");
     return row(deck?.title || report.file,`${date} · ${report.reason}`,actions);
@@ -377,7 +400,7 @@ function propose(operation, endpoint = "propose") {
   return api(endpoint,{base:library.base,...operation});
 }
 
-function edit({title,note,subject,name,file = false,submit}) {
+function edit({title,note,subject,name,nameLabel="Tên môn",nameLimit=100,nameRequired=true,file = false,submit}) {
   perform = submit;
   form.reset();
   $("editor-error").hidden = true;
@@ -391,8 +414,10 @@ function edit({title,note,subject,name,file = false,submit}) {
     ...library.subjects.map(item => new Option(item.title,item.id)),new Option("+ Thêm môn mới…","$new"));
   form.elements.subject.value = subject || "";
   $("subject-title-label").hidden = name === undefined;
+  $("editor-name-label").textContent = nameLabel;
+  form.elements.title.maxLength = nameLimit;
   form.elements.title.value = name || "";
-  form.elements.title.required = name !== undefined;
+  form.elements.title.required = name !== undefined && nameRequired;
   editor.showModal();
 }
 

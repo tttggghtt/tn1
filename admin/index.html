@@ -121,7 +121,11 @@
     <p id="preview-meta" class="item-title"></p>
     <p id="preview-status" role="status"></p>
     <ol id="preview-questions"></ol>
-    <form method="dialog" class="actions dialog-actions"><button type="submit" autofocus>Đóng</button></form>
+    <form method="dialog" class="actions dialog-actions">
+      <button type="button" id="edit-deck-title" hidden>Đổi tên hiển thị</button>
+      <button type="button" id="edit-deck-file" hidden>Đổi tên file JSON</button>
+      <button type="submit" autofocus>Đóng</button>
+    </form>
   </dialog>
   <dialog id="editor" aria-labelledby="editor-title">
     <form id="edit-form">
@@ -129,7 +133,7 @@
       <p id="editor-note" hidden></p>
       <label id="quiz-file-label" hidden>File JSON<input name="quizFile" type="file" accept=".json,application/json"></label>
       <label id="picker-label" hidden>Môn học<select name="subject"></select></label>
-      <label id="subject-title-label" hidden>Tên môn<input name="title" maxlength="100"></label>
+      <label id="subject-title-label" hidden><span id="editor-name-label">Tên môn</span><input name="title" maxlength="100"></label>
       <p id="editor-error" class="error" role="alert" hidden></p>
       <div class="actions dialog-actions">
         <button id="cancel" type="button">Hủy</button>

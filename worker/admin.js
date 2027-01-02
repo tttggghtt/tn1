@@ -58,6 +58,9 @@ async function readSettings(github, ref) {
   if (!Array.isArray(data?.subjects) || !data.decks || typeof data.decks !== "object" || Array.isArray(data.decks)) {
     throw new AdminError(422,"File cấu hình kho đề không hợp lệ.");
   }
+  if (data.aliases !== undefined && (!data.aliases || typeof data.aliases !== "object" || Array.isArray(data.aliases))) {
+    throw new AdminError(422,"Danh sách tên file cũ không hợp lệ.");
+  }
   return data;
 }
 
@@ -82,7 +85,7 @@ async function bankFiles(github, treeSha) {
 }
 
 async function quizPreview(github, file) {
-  const {tree} = await mainVersion(github);
+  const {tree,settings} = await mainVersion(github);
   const item = (await bankFiles(github,tree)).find(entry => entry.path === file);
   if (!item || !sha.test(item.sha)) throw new AdminError(404,"Không tìm thấy bộ đề.");
   if (item.size > MAX_QUIZ_BYTES) throw new AdminError(422,"Tệp đề quá lớn để xem nhanh.");
@@ -97,7 +100,7 @@ async function quizPreview(github, file) {
   if (!Array.isArray(quiz?.questions)) throw new AdminError(422,"Tệp thiếu danh sách câu hỏi.");
   const clip = (value, limit) => typeof value === "string" ? value.slice(0,limit) : "";
   return {
-    title:clip(quiz.title,160) || file,credit:clip(quiz.credit,80),count:quiz.questions.length,
+    title:settings.decks[file]?.title || clip(quiz.title,160) || file,credit:clip(quiz.credit,80),count:quiz.questions.length,
     questions:quiz.questions.slice(0,3).map(question => clip(question?.question,800))
   };
 }
@@ -137,7 +140,10 @@ function selectSubject(settings, form) {
 }
 
 function assign(settings, file, subject, hidden = false) {
-  settings.decks[file] = subject === undefined ? {hidden} : {subject,hidden};
+  const record = {...settings.decks[file],hidden};
+  if (subject === undefined) delete record.subject;
+  else record.subject = subject;
+  settings.decks[file] = record;
 }
 
 function sameRepository(pull, repository) {
@@ -214,6 +220,38 @@ async function propose(github, env, form, user) {
     }
     const labels = {"bulk-assign":"Chuyển môn","bulk-hide":"Ẩn","trash":"Chuyển vào thùng rác","restore-trash":"Khôi phục từ thùng rác"};
     title = labels[action] + ` ${files.length} bộ đề`;
+  } else if (["deck-title","deck-rename"].includes(action)) {
+    const file = requireFile(form.file);
+    const files = await bankFiles(github,version.tree);
+    const item = files.find(entry => entry.path === file);
+    if (!item || !sha.test(item.sha)) throw new AdminError(404,"Không tìm thấy bộ đề.");
+    const record = settings.decks[file] || {hidden:false};
+    if (action === "deck-title") {
+      const label = typeof form.title === "string" ? form.title.trim().normalize("NFC") : "";
+      if ([...label].length > 160 || /[\p{Cc}\p{Cf}]/u.test(label)) {
+        throw new AdminError(422,"Tên hiển thị không hợp lệ hoặc vượt 160 ký tự.");
+      }
+      if (label) record.title = label;
+      else delete record.title;
+      settings.decks[file] = record;
+      title = "Sửa tên hiển thị " + file;
+    } else {
+      const name = requireFile(form.name);
+      if (!/^[a-z0-9][a-z0-9-]{0,63}\.json$/.test(name)) {
+        throw new AdminError(422,"Tên mới chỉ dùng chữ thường không dấu, số, dấu gạch ngang và đuôi .json.");
+      }
+      const aliases = settings.aliases || (settings.aliases = {});
+      if (files.some(entry => entry.path === name) || Object.hasOwn(aliases,name) || Object.hasOwn(settings.decks,name)) {
+        throw new AdminError(409,"Tên file đã được sử dụng. Hãy chọn tên khác.");
+      }
+      for (const old of Object.keys(aliases)) if (aliases[old] === file) aliases[old] = name;
+      aliases[file] = name;
+      settings.decks[name] = record;
+      delete settings.decks[file];
+      paths.push({path:"quiz-bank/" + file,mode:item.mode,type:"blob",sha:null},
+        {path:"quiz-bank/" + name,mode:item.mode,type:"blob",sha:item.sha});
+      title = "Đổi tên file " + file + " → " + name;
+    }
   } else if (["assign","hide","restore"].includes(action)) {
     const file = requireFile(form.file);
     if (!(await bankFiles(github,version.tree)).some(item => item.path === file)) throw new AdminError(404,"Không tìm thấy bộ đề.");
@@ -229,7 +267,7 @@ async function propose(github, env, form, user) {
   } else if (action === "subject-add") {
     selectSubject(settings,{newSubject:textTitle(form.title)});
     title = "Thêm môn học";
-  } else if (["subject-rename","subject-delete","subject-move"].includes(action)) {
+  } else if (["subject-rename","subject-delete","subject-move","subject-hide","subject-show"].includes(action)) {
     const i = settings.subjects.findIndex(item => item.id === form.subject);
     if (i === -1) throw new AdminError(422,"Môn học không tồn tại.");
     if (action === "subject-rename") {
@@ -239,6 +277,16 @@ async function propose(github, env, form, user) {
       }
       settings.subjects[i].title = title;
     }
+    if (action === "subject-hide") {
+      const published = await publishedQuizzes(env);
+      for (const item of published || []) {
+        if (item.subject !== form.subject || typeof item.file !== "string" || !QUIZ_FILE.test(item.file) || item.file === "catalog.json") continue;
+        const record = settings.decks[item.file] || {hidden:false};
+        if (!Object.hasOwn(record,"subject")) settings.decks[item.file] = {...record,subject:form.subject};
+      }
+      settings.subjects[i].hidden = true;
+    }
+    if (action === "subject-show") delete settings.subjects[i].hidden;
     if (action === "subject-delete") {
       settings.subjects.splice(i,1);
       for (const [file,record] of Object.entries(settings.decks)) {
@@ -252,7 +300,8 @@ async function propose(github, env, form, user) {
         [settings.subjects[i],settings.subjects[other]] = [settings.subjects[other],settings.subjects[i]];
       }
     }
-    title = "Cập nhật danh mục môn học";
+    title = action === "subject-hide" ? "Ẩn môn " + settings.subjects[i].title :
+      action === "subject-show" ? "Hiện môn " + settings.subjects[i].title : "Cập nhật danh mục môn học";
   } else {
     throw new AdminError(422,"Thao tác quản trị không hợp lệ.");
   }
@@ -302,14 +351,18 @@ export async function handleAdmin(request, env, limitedJson) {
       const {main,tree,settings} = await mainVersion(github);
       const [files,publicItems] = await Promise.all([bankFiles(github,tree),publishedQuizzes(env)]);
       const published = new Map((publicItems || []).map(item => [item.file,item]));
-      return json(200,{base:main,subjects:settings.subjects,decks:files.map(item => ({
-        file:item.path,title:published.get(item.path)?.title || item.path,
-        size:item.size,count:published.get(item.path)?.count ?? null,credit:published.get(item.path)?.credit || "",
-        subject:Object.hasOwn(settings.decks[item.path] || {},"subject") ? settings.decks[item.path].subject :
-          published.get(item.path)?.subject ?? null,
-        deleted:settings.decks[item.path]?.deleted === true,
-        hidden:settings.decks[item.path]?.hidden === true
-      }))});
+      const hiddenSubjects = new Set(settings.subjects.filter(subject => subject.hidden).map(subject => subject.id));
+      const aliases = settings.aliases || {};
+      return json(200,{base:main,subjects:settings.subjects,aliases,decks:files.map(item => {
+        const record = settings.decks[item.path] || {};
+        const market = published.get(item.path);
+        const subject = Object.hasOwn(record,"subject") ? record.subject : market?.subject ?? null;
+        return {
+          file:item.path,title:record.title || market?.title || item.path,displayTitle:record.title || "",
+          size:item.size,count:market?.count ?? null,credit:market?.credit || "",
+          subject,subjectHidden:hiddenSubjects.has(subject),deleted:record.deleted === true,hidden:record.hidden === true
+        };
+      })});
     }
     if (request.method === "GET" && path === "/admin/api/deck-preview") {
       return json(200,await quizPreview(github,requireFile(url.searchParams.get("file"))));
